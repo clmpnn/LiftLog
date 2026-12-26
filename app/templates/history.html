@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import set_table, time %}
+{% block title %}History{% endblock %}
+
+{% block lead %}
+<h1>History</h1>
+{% endblock %}
+
+{% block work %}
+{% for session in sessions %}
+<article>
+  <h2>{{ time(session.started_at) }}</h2>
+  <p class="status">
+    <span class="plate {{ session.status }}"></span>
+    <strong>{{ session.status | capitalize }}</strong>
+    {{ time(session.ended_at, same_day_as=session.started_at | utc_iso) }}
+  </p>
+  {% if session.sets %}
+  {{ set_table(session.sets) }}
+  {% else %}
+  <p>No sets.</p>
+  {% endif %}
+</article>
+{% else %}
+<p>No closed workouts yet. A workout moves here when you press Done or Skip on <a href="/today">Today</a>.</p>
+{% endfor %}
+{% endblock %}

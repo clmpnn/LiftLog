@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"{% if open_session %} class="open"{% endif %}>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ '#ffcd00' if open_session else '#ffffff' }}">
+    <title>{% block title %}{% endblock %} | Lift Log</title>
+    <link rel="icon" href="/static/plate.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/page.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="/today">Lift Log</a>
+      {% block nav %}
+      <nav>
+        <a href="/today"{% if request.url.path == "/today" %} aria-current="page"{% endif %}>Today</a>
+        <a href="/history"{% if request.url.path == "/history" %} aria-current="page"{% endif %}>History</a>
+      </nav>
+      <form method="post" action="/logout">
+        <button class="plain">Sign out</button>
+      </form>
+      {% endblock %}
+    </header>
+    <main>
+      <div class="lead">{% block lead %}{% endblock %}</div>
+      <div class="work">{% block work %}{% endblock %}</div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,107 @@
+---
+title: Troubleshooting
+---
+
+# Troubleshooting
+
+[All docs](index.md)
+
+## I cannot start a session
+
+`POST /sessions` answers 409:
+
+```json
+{"detail":"You already have an open session. Finish or skip it before starting another."}
+```
+
+**This means an open session still exists.** Sessions never close by themselves,
+so it may be one you forgot last week. The pages show it by their colour: Today and
+History are yellow while a workout is open, and Today says when it started.
+
+Close it and start again:
+
+- On the pages, open Today and press **Done** or **Skip**.
+- With the API, find its id and close it:
+
+  ```bash
+  curl -b cookies.txt http://localhost:8000/sessions/open
+  curl -b cookies.txt -X POST http://localhost:8000/sessions/1/skip
+  curl -b cookies.txt -X POST http://localhost:8000/sessions
+  ```
+
+Use skip if you never trained. The session stays in your history as skipped, and
+nothing is deleted.
+
+If `GET /sessions/open` answers `null` and the start is still refused, you are
+signed in to a different account in one of the two places.
+
+## I cannot add a set or close a session
+
+A 409 on `/sets`, `/done` or `/skip` means that session is already closed:
+
+```json
+{"detail":"This session is already closed (done). Closed sessions cannot be changed."}
+```
+
+You may have closed it in another tab. Closed sessions stay as they are, so start
+a new one.
+
+## Signing in brings me back to the sign-in page
+
+The browser is refusing the login cookie. This happens when `COOKIE_SECURE` is
+on and the app is opened over plain http. For local use, check that `.env` has
+this line, then restart the app:
+
+```text
+COOKIE_SECURE=false
+```
+
+## pip says "No matching distribution found"
+
+```text
+ERROR: No matching distribution found for alembic==1.20.1
+```
+
+Your Python is older than 3.11, which is common on macOS. Check with
+`python3 --version`. Install a newer Python, delete the `.venv` folder, and create it
+again with the new version, for example `python3.13 -m venv .venv`.
+
+## The app or Alembic stops with "Field required"
+
+```text
+2 validation errors for Settings
+database_url
+  Field required
+secret_key
+  Field required
+```
+
+The settings file is missing. Run `cp .env.example .env` in the project folder,
+and run the commands from that folder.
+
+## "SECRET_KEY is still the example value"
+
+The key in `.env.example` is public, so the app only accepts it with a database on
+your own machine. Make your own key and put it in `SECRET_KEY`:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## "Connection refused" from PostgreSQL
+
+The database is not running. Start it with `docker compose up -d --wait`.
+
+If that fails because port 5432 is already in use, another PostgreSQL is running
+on your machine. Change the port in two places, for example to 5433:
+
+- in `docker-compose.yml`: `"127.0.0.1:5433:5432"`
+- in `.env`: `DATABASE_URL=postgresql://liftlog:liftlog@localhost:5433/liftlog`
+
+The tests follow `DATABASE_URL`, so they need no change.
+
+## `relation "users" does not exist`
+
+The tables have not been created. Run `alembic upgrade head`.
+
+Next: [Deploying](deploy.md)

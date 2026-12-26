@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Add a set{% endblock %}
+
+{% block lead %}
+<h1>Add a set</h1>
+{% endblock %}
+
+{% block work %}
+{% set focus = errors | first if errors else "exercise_name" %}
+<form class="stack" method="post" action="/today/{{ open_session.id }}/add-set" novalidate>
+  {{ field("exercise_name", "Exercise name", form, errors, focus=focus, autocomplete="off") }}
+  <div class="pair">
+    {{ field("weight", "Weight", form, errors, focus=focus, inputmode="decimal", autocomplete="off") }}
+    {{ field("reps", "Reps", form, errors, focus=focus, inputmode="numeric", autocomplete="off") }}
+  </div>
+  {{ field("reference_url", "Reference URL (optional)", form, errors, focus=focus, type="url", autocomplete="off",
+           hint="Leave this empty and the name links to a Google search for its form.") }}
+  <button>Save set</button>
+</form>
+<p><a href="/today">Back to Today</a></p>
+{% endblock %}

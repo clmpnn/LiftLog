@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Sign up{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block lead %}
+<h1>Sign up</h1>
+<p>Start a private workout log. One workout open at a time.</p>
+{% endblock %}
+
+{% block work %}
+{% set focus = errors | first if errors else "email" %}
+<form class="stack" method="post" action="/signup" novalidate>
+  {{ field("email", "Email", form, errors, focus=focus, type="email", autocomplete="username") }}
+  {{ field("password", "Password", form, errors, focus=focus, hint="8 to 128 characters.", type="password", autocomplete="new-password") }}
+  <button>Sign up</button>
+</form>
+<p>Already have an account? <a href="/login">Sign in</a></p>
+{% endblock %}

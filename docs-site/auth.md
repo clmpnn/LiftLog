@@ -1,0 +1,64 @@
+---
+title: Signing in
+---
+
+# Signing in
+
+[All docs](index.md)
+
+An account is an email address and a password. Every route except sign-up and
+login needs a signed-in user.
+
+## How it works
+
+1. Send `POST /auth/signup` or `POST /auth/login`. Both answer with a cookie
+   called `liftlog_login`.
+2. Send that cookie with every later request. Browsers do this by themselves.
+   With curl, use `-c cookies.txt` to save it and `-b cookies.txt` to send it.
+3. Send `POST /auth/logout` to clear it.
+
+The cookie holds your user id and a signature made with the server's
+`SECRET_KEY`. Changing the cookie breaks the signature, so it cannot be edited
+into someone else's. It lasts 14 days from the moment you sign in.
+
+The cookie is:
+
+- `HttpOnly`, so scripts on a page cannot read it
+- `SameSite=Lax`, so it is left out when another website sends a form to this app
+- `Secure`, so it only travels over https. Your local `.env` turns this off,
+  because `http://localhost` has no https
+
+Passwords are stored as Argon2id hashes. Nobody can read a password back from the
+database, so there is no way to recover a forgotten one yet.
+
+## What 401 means
+
+A 401 means the app does not know who you are. There are two kinds.
+
+**"Sign in first."** The request had no valid login cookie. The usual reasons:
+
+- you have not signed in, or curl was run without `-b cookies.txt`
+- the 14 days are over, or you signed out
+- the server's `SECRET_KEY` was changed, which signs everyone out
+- the account is gone, for example because the database was recreated
+
+Sign in again and repeat the request.
+
+**"Wrong email or password."** Only `POST /auth/login` gives this answer. It is
+the same for a wrong password and for an unknown email, so nobody can use it to
+find out who has an account.
+
+A 401 is never about permission. If you are signed in and ask for a session that
+is not yours, the answer is [403](errors.md).
+
+On the pages there is no 401 to read: without a login, every page leads to the
+sign-in form.
+
+## Requests from other websites
+
+Browsers say where a request comes from, in the headers `Sec-Fetch-Site` and
+`Origin`. If a `POST` comes from another website, the answer is 403. This stops that
+site from starting or closing your sessions while you are signed in. Scripts and
+curl do not send these headers and are not affected.
+
+Next: [Errors](errors.md)

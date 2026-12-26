@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import set_table, time %}
+{% block title %}Today{% endblock %}
+
+{% block lead %}
+{% if open_session %}
+<h1>Open since {{ time(open_session.started_at, same_day_as="now") }}</h1>
+{% else %}
+<h1>No workout open</h1>
+{% endif %}
+{% endblock %}
+
+{% block work %}
+{% if notice %}
+<p class="notice" role="alert">{{ notice }}</p>
+{% endif %}
+
+{% if open_session %}
+  {% if open_session.sets %}
+  {{ set_table(open_session.sets) }}
+  {% else %}
+  <p>No sets yet.</p>
+  {% endif %}
+  <p><a class="add" href="/today/{{ open_session.id }}/add-set">Add a set</a></p>
+  <div class="actions">
+    <form method="post" action="/today/{{ open_session.id }}/done">
+      <button class="done">Done</button>
+    </form>
+    <form method="post" action="/today/{{ open_session.id }}/skip">
+      <button class="skip">Skip</button>
+    </form>
+  </div>
+  <p class="hint">Either one closes this workout for good. It moves to History and cannot be changed there.</p>
+{% else %}
+  <form method="post" action="/today/start">
+    <button class="start">Start workout</button>
+  </form>
+  <p class="hint">It stays open until you press Done or Skip. Only one can be open at a time.</p>
+{% endif %}
+{% endblock %}

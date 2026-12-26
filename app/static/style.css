@@ -1,0 +1,406 @@
+/* The page colour is the rule: yellow while a workout is open, white when none
+   is. The colours are those of competition plates, and each means one thing. */
+
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --yellow: #ffcd00; /* open */
+  --green: #00843d; /* done */
+  --white: #ffffff; /* skipped, and pages with nothing open */
+  --red: #c8102e; /* wrong input */
+  --ink: #000000;
+  --soft-ink: rgb(0 0 0 / 72%);
+
+  --page: var(--white);
+  --edge: clamp(1.25rem, 5vw, 4rem);
+}
+
+:root.open {
+  --page: var(--yellow);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.125rem / 1.45 Archivo, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: 0 var(--edge) 4rem;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Header */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+  padding-block: 0.5rem;
+  font-size: 1rem;
+}
+
+header a,
+header button {
+  display: inline-block;
+  padding-block: 0.75rem;
+}
+
+.wordmark {
+  margin-right: auto;
+  font-weight: 800;
+  font-stretch: 125%;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+nav a {
+  text-decoration: none;
+}
+
+nav a[aria-current] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+
+/* One column on a phone. On a wide screen the headline stands on the left and
+   the work happens on the right. */
+
+main {
+  display: grid;
+  gap: 2rem;
+  padding-top: clamp(1.5rem, 6vw, 4rem);
+}
+
+@media (min-width: 60rem) {
+  main {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 5rem;
+  }
+
+  .lead {
+    position: sticky;
+    top: 2rem;
+    align-self: start;
+  }
+
+  .lead h1 {
+    font-size: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+.lead > *,
+.work > * {
+  margin: 0;
+}
+
+.lead > * + *,
+.work > * + * {
+  margin-top: 1.5rem;
+}
+
+.lead p,
+.work > p {
+  max-width: 34rem;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 12vw, 5rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 time {
+  display: inline-block; /* keep "6:12 PM" on one line */
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.2;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.hint {
+  color: var(--soft-ink);
+  font-size: 1rem;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font-weight: 600;
+}
+
+/* Sets */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.7rem 0.75rem 0.7rem 0;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+th {
+  padding-top: 0;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+td {
+  border-bottom: 1px solid var(--ink);
+}
+
+th:first-child {
+  width: 3rem;
+}
+
+td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+td:last-child {
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+
+td:first-child,
+td:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.add {
+  display: inline-block;
+  padding-block: 0.5rem;
+  font-size: 1.375rem;
+  font-weight: 750;
+  font-stretch: 112%;
+}
+
+/* Buttons. The colour of a button is the state it leads to. */
+
+button {
+  min-height: 3.5rem;
+  padding: 0 1.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--white);
+  font: inherit;
+  font-weight: 750;
+  font-stretch: 112%;
+  cursor: pointer;
+}
+
+button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.25em;
+}
+
+button.start {
+  width: 100%;
+  min-height: 5rem;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 1.5rem;
+}
+
+button.done {
+  background: var(--green);
+}
+
+button.skip {
+  background: var(--white);
+  color: var(--ink);
+}
+
+button.plain {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  font-stretch: 100%;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.actions button {
+  width: 100%;
+  min-height: 4.25rem;
+  font-size: 1.375rem;
+}
+
+/* Forms */
+
+.stack {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 34rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 1rem;
+}
+
+.field {
+  min-width: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+input:focus-visible {
+  outline-width: 5px;
+  outline-offset: -4px; /* inside, clear of the error label below */
+}
+
+.field .hint {
+  margin: 0.5rem 0 0;
+}
+
+.wrong input {
+  border-color: var(--red);
+  outline-color: var(--red);
+}
+
+.error {
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  background: var(--red);
+  color: var(--white);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* History */
+
+article + article {
+  margin-top: 3.5rem;
+}
+
+.status {
+  margin: 0.35rem 0 1rem;
+}
+
+.plate {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.15em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 18%, var(--plate) 24%);
+  vertical-align: -0.18em;
+}
+
+.plate.done {
+  --plate: var(--green);
+}
+
+.plate.skipped {
+  --plate: var(--white);
+}
+
+/* The narrowest phones */
+
+@media (max-width: 22.5rem) {
+  html {
+    font-size: 1rem;
+  }
+
+  header,
+  nav {
+    column-gap: 0.85rem;
+  }
+
+  td:last-child {
+    font-size: 1.2rem;
+  }
+}

@@ -1,0 +1,48 @@
+{# A time in UTC. page.js shows it in the reader's time zone, and leaves out
+   the date when it falls on the same day as same_day_as (or today, for "now"). #}
+{% macro time(value, same_day_as="") -%}
+  <time datetime="{{ value | utc_iso }}"{% if same_day_as %} data-same-day-as="{{ same_day_as }}"{% endif %}>{{ value | utc_text }}</time>
+{%- endmacro %}
+
+
+{# The sets of one session. Each name opens its reference, or a Google search. #}
+{% macro set_table(sets) %}
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Set</th>
+      <th scope="col">Exercise</th>
+      <th scope="col">Weight × reps</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for set in sets %}
+    <tr>
+      <td>{{ set.set_number }}</td>
+      <td><a href="{{ exercise_url(set.exercise_name, set.reference_url) }}" target="_blank" rel="noopener">{{ set.exercise_name }}</a></td>
+      <td>{{ set.weight | plain_number }} × {{ set.reps }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+
+{# A labelled input with its hint and its error right under it. Extra keyword
+   arguments become attributes of the input. #}
+{% macro field(name, label, form, errors, hint="", focus="") %}
+<div class="field{% if name in errors %} wrong{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}"
+    {%- if kwargs.get("type") != "password" %} value="{{ form.get(name, '') }}"{% endif %}
+    {{- kwargs | xmlattr }}
+    {%- if name in errors %} aria-invalid="true" aria-describedby="{{ name }}-error"
+    {%- elif hint %} aria-describedby="{{ name }}-hint"{% endif %}
+    {%- if name == focus %} autofocus{% endif %}>
+  {% if name in errors %}
+  <p class="error" id="{{ name }}-error">{{ errors[name] }}</p>
+  {% elif hint %}
+  <p class="hint" id="{{ name }}-hint">{{ hint }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

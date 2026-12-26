@@ -1,0 +1,22 @@
+# PostgreSQL only. The app itself runs on your machine with uvicorn.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: liftlog
+      POSTGRES_PASSWORD: liftlog
+      POSTGRES_DB: liftlog
+    ports:
+      - "127.0.0.1:5432:5432" # reachable from this machine only
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP on purpose: while the image sets itself up it runs a temporary
+      # server on the local socket only, and that one must not count as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U liftlog -d liftlog"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
