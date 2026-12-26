@@ -4,6 +4,8 @@
 for a workout is called WorkoutSession. Its table is still named sessions.
 """
 
+import hashlib
+import json
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -80,6 +82,24 @@ class WorkoutSession(Base):
     )
 
     sets: Mapped[list["WorkoutSet"]] = relationship(order_by="WorkoutSet.set_number")
+
+    @property
+    def version(self) -> str:
+        """A short code that is different whenever anything in the session is.
+
+        It is worked out from the content, not stored. An edit sends back the code
+        it started from, so that it cannot overwrite a newer change unseen.
+        """
+        content = [
+            str(self.status),
+            self.started_at.timestamp(),
+            self.ended_at.timestamp() if self.ended_at else None,
+            [
+                (item.exercise_name, float(item.weight), item.reps, item.reference_url)
+                for item in self.sets
+            ],
+        ]
+        return hashlib.sha256(json.dumps(content).encode()).hexdigest()[:16]
 
 
 class WorkoutSet(Base):

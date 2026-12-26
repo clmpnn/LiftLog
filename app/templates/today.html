@@ -11,17 +11,16 @@
 {% endblock %}
 
 {% block work %}
-{% if notice %}
-<p class="notice" role="alert">{{ notice }}</p>
-{% endif %}
-
 {% if open_session %}
   {% if open_session.sets %}
   {{ set_table(open_session.sets) }}
   {% else %}
   <p>No sets yet.</p>
   {% endif %}
-  <p><a class="add" href="/today/{{ open_session.id }}/add-set">Add a set</a></p>
+  <p class="links">
+    <a class="add" href="/today/{{ open_session.id }}/add-set">Add a set</a>
+    <a href="/workouts/{{ open_session.id }}/edit">Edit workout</a>
+  </p>
   <div class="actions">
     <form method="post" action="/today/{{ open_session.id }}/done">
       <button class="done">Done</button>
@@ -30,7 +29,7 @@
       <button class="skip">Skip</button>
     </form>
   </div>
-  <p class="hint">Either one closes this workout for good. It moves to History and cannot be changed there.</p>
+  <p class="hint">Either one closes this workout and moves it to History. You can still edit it there.</p>
 {% else %}
   <form method="post" action="/today/start">
     <button class="start">Start workout</button>

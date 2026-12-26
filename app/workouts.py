@@ -1,21 +1,27 @@
 """The rules for sessions and sets. The API and the pages both go through here.
 
 1. A user has at most one open session.
-2. Closing a session, as done or skipped, is final. Nothing in it changes after.
-3. Nobody can touch another user's session.
-4. A single session or set can never be deleted. A user can only clear their
-   whole log, and that takes their password.
+2. Done and Skip lock a session. Adding a set or closing it again is refused, so
+   an old tab cannot change it by accident. Editing it is a separate step.
+3. An edit can change everything about a session, but never undoes a change that
+   the person editing has not seen.
+4. Nobody can touch another user's session.
+5. Deleting everything at once takes the password.
+
+Nothing here has to think about two changes at the same moment: every request that
+changes something has locked its account (see find_user in auth.py). That ends with
+the commit, so what the answer needs is read before it.
 """
 
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
 
-from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth import check_password
-from app.db import broken_constraint
-from app.errors import Conflict, Forbidden
+from app.db import conflict_if_refused
+from app.errors import Conflict, Forbidden, Outdated
 from app.models import (
     ONE_OPEN_SESSION_INDEX,
     SessionStatus,
@@ -23,28 +29,9 @@ from app.models import (
     WorkoutSession,
     WorkoutSet,
 )
-from app.schemas import SetIn
+from app.schemas import SessionIn, SetIn
 
-
-def start_session(db: Session, user: User) -> WorkoutSession:
-    """Open a session, or raise Conflict if one is open already.
-
-    There is no "is one open?" check first, because two requests could both
-    pass it. The insert is attempted and the unique index gives the answer.
-    """
-    session = WorkoutSession(user_id=user.id)
-    db.add(session)
-    try:
-        db.commit()
-    except IntegrityError as error:
-        db.rollback()
-        if broken_constraint(error) != ONE_OPEN_SESSION_INDEX:
-            raise
-        raise Conflict(
-            "You already have an open session. Finish or skip it before "
-            "starting another."
-        ) from error
-    return session
+# --- Find ---
 
 
 def find_open_session(db: Session, user: User) -> WorkoutSession | None:
@@ -69,39 +56,65 @@ def list_closed_sessions(db: Session, user: User) -> Sequence[WorkoutSession]:
     ).all()
 
 
-def lock_open_session(db: Session, user: User, session_id: int) -> WorkoutSession:
-    """Return the user's own open session, locked until the transaction ends.
-
-    The row lock makes "add a set" and "close" take turns. Without it, a set
-    could slip into a session that is being closed at the same moment.
-    """
-    session = db.get(WorkoutSession, session_id, with_for_update=True)
+def find_session(db: Session, user: User, session_id: int) -> WorkoutSession:
+    """Return one of the user's own sessions."""
+    session = db.get(WorkoutSession, session_id)
     if session is None or session.user_id != user.id:
         # One answer for both, so that ids cannot be probed.
         raise Forbidden("This session does not exist or is not yours.")
+    return session
+
+
+def find_session_to_log(db: Session, user: User, session_id: int) -> WorkoutSession:
+    """Return one of the user's own sessions, if it is still open."""
+    session = find_session(db, user, session_id)
     if session.status != SessionStatus.OPEN:
         raise Conflict(
             f"This session is already closed ({session.status}). "
-            "Closed sessions cannot be changed."
+            "Edit it if you want to change it."
         )
     return session
 
 
-def add_set(db: Session, user: User, session_id: int, data: SetIn) -> WorkoutSet:
-    session = lock_open_session(db, user, session_id)
-    last_number = db.scalar(
-        select(func.max(WorkoutSet.set_number)).where(
-            WorkoutSet.session_id == session.id
-        )
+# --- Log: the quick steps during a workout ---
+
+
+def one_open_session(db: Session) -> AbstractContextManager[None]:
+    """Let the unique index in the database decide, and pass on its answer."""
+    return conflict_if_refused(
+        db,
+        ONE_OPEN_SESSION_INDEX,
+        "You already have an open session. Finish or skip it before starting another.",
     )
-    new_set = WorkoutSet(
-        session_id=session.id,
-        set_number=(last_number or 0) + 1,
+
+
+def start_session(db: Session, user: User) -> WorkoutSession:
+    session = WorkoutSession(user_id=user.id)
+    db.add(session)
+    with one_open_session(db):
+        db.commit()
+    return session
+
+
+def make_set(session_id: int, set_number: int, data: SetIn) -> WorkoutSet:
+    return WorkoutSet(
+        session_id=session_id,
+        set_number=set_number,
         exercise_name=data.exercise_name,
         weight=data.weight,
         reps=data.reps,
         reference_url=str(data.reference_url) if data.reference_url else None,
     )
+
+
+def add_set(db: Session, user: User, session_id: int, data: SetIn) -> WorkoutSet:
+    session = find_session_to_log(db, user, session_id)
+    last_number = db.scalar(
+        select(func.max(WorkoutSet.set_number)).where(
+            WorkoutSet.session_id == session.id
+        )
+    )
+    new_set = make_set(session.id, (last_number or 0) + 1, data)
     db.add(new_set)
     db.commit()
     return new_set
@@ -110,15 +123,64 @@ def add_set(db: Session, user: User, session_id: int, data: SetIn) -> WorkoutSet
 def close_session(
     db: Session, user: User, session_id: int, status: SessionStatus
 ) -> WorkoutSession:
-    session = lock_open_session(db, user, session_id)
+    session = find_session_to_log(db, user, session_id)
     session.status = status
-    session.ended_at = func.now()  # the database's clock, like started_at
+    # The database's clock, like started_at. An edit may have put the start later.
+    session.ended_at = func.greatest(func.now(), WorkoutSession.started_at)
     db.flush()
-    # Read what the answer needs while the lock is held. Right after the commit
-    # the user may clear their log, and then there is nothing left to read.
     db.refresh(session, ["ended_at", "sets"])
     db.commit()
     return session
+
+
+# --- Edit: change anything, at any time ---
+
+
+def save_session(
+    db: Session, user: User, data: SessionIn, session_id: int | None = None
+) -> WorkoutSession:
+    """Make a session look exactly like data. Without an id, add a new one."""
+    if session_id is None:
+        session = WorkoutSession(user_id=user.id)
+        db.add(session)
+    else:
+        session = find_session(db, user, session_id)
+        if data.version and data.version != session.version:
+            raise Outdated(
+                "This session has changed since you opened it, so nothing was saved."
+            )
+    session.status = data.status
+    session.started_at = data.started_at
+    session.ended_at = data.ended_at
+    with one_open_session(db):
+        db.flush()
+
+    # Writing the sets anew covers adding, changing, moving and deleting in one go.
+    db.execute(delete(WorkoutSet).where(WorkoutSet.session_id == session.id))
+    db.add_all(
+        make_set(session.id, number, item)
+        for number, item in enumerate(data.sets, start=1)
+    )
+    db.flush()
+    db.refresh(session, ["sets"])
+    db.commit()
+    return session
+
+
+# --- Delete ---
+
+
+def delete_sessions(db: Session, which: ColumnElement[bool]) -> None:
+    """Delete the sessions that a condition is true for, with their sets."""
+    session_ids = select(WorkoutSession.id).where(which)
+    db.execute(delete(WorkoutSet).where(WorkoutSet.session_id.in_(session_ids)))
+    db.execute(delete(WorkoutSession).where(which))
+
+
+def delete_session(db: Session, user: User, session_id: int) -> None:
+    session = find_session(db, user, session_id)
+    delete_sessions(db, WorkoutSession.id == session.id)
+    db.commit()
 
 
 def count_log(db: Session, user: User) -> tuple[int, int]:
@@ -137,22 +199,18 @@ def count_log(db: Session, user: User) -> tuple[int, int]:
 def clear_log(db: Session, user: User, password: str) -> tuple[int, int]:
     """Delete all of the user's sessions and sets, and return how many of each.
 
-    The open session goes too. The account stays. The sessions are locked first,
-    like in lock_open_session, so a set that is being saved at the same moment is
-    either deleted with the rest or refused.
+    The open session goes too. The account stays.
     """
     check_password(user, password)
-    session_ids = db.scalars(
-        select(WorkoutSession.id)
-        .where(WorkoutSession.user_id == user.id)
-        .order_by(WorkoutSession.id)
-        .with_for_update()
-    ).all()
-    set_ids = db.scalars(
-        delete(WorkoutSet)
-        .where(WorkoutSet.session_id.in_(session_ids))
-        .returning(WorkoutSet.id)
-    ).all()
-    db.execute(delete(WorkoutSession).where(WorkoutSession.id.in_(session_ids)))
+    counts = count_log(db, user)
+    delete_sessions(db, WorkoutSession.user_id == user.id)
     db.commit()
-    return len(session_ids), len(set_ids)
+    return counts
+
+
+def delete_account(db: Session, user: User, password: str) -> None:
+    """Delete the user's whole log, and then the account itself."""
+    check_password(user, password)
+    delete_sessions(db, WorkoutSession.user_id == user.id)
+    db.delete(user)
+    db.commit()

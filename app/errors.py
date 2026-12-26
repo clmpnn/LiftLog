@@ -19,3 +19,9 @@ class Forbidden(AppError):
 
 class Conflict(AppError):
     status_code = 409
+
+
+class Outdated(AppError):
+    """An edit started from a copy that has changed in the meantime."""
+
+    status_code = 409

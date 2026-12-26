@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "macros.html" import set_row, time, time_field %}
+{% set title = "Edit workout" if session else "Add a past workout" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block lead %}
+<h1>{{ title }}</h1>
+{% if session %}
+<p>Started {{ time(session.started_at) }}</p>
+{% endif %}
+{% endblock %}
+
+{% block work %}
+{% set focus = errors | first if errors else "" %}
+<form class="stack edit" method="post" action="{{ request.url.path }}" autocomplete="off" novalidate>
+  {% if session %}
+  <input type="hidden" name="version" value="{{ form.version }}">
+  {% endif %}
+
+  <fieldset{% if errors.status %} class="wrong"{% endif %}>
+    <legend>Status</legend>
+    <div class="statuses">
+      {% for status in ("open", "done", "skipped") %}
+      <label>
+        <input class="plate {{ status }}" type="radio" name="status" value="{{ status }}"
+          {%- if form.status == status %} checked{% if focus == "status" %} autofocus{% endif %}{% endif %}
+          {%- if errors.status %} aria-invalid="true" aria-describedby="status-error"{% endif %}>
+        {{ status | capitalize }}
+      </label>
+      {% endfor %}
+    </div>
+    {% if errors.status %}
+    <p class="error" id="status-error">{{ errors.status }}</p>
+    {% endif %}
+  </fieldset>
+
+  {{ time_field("started_at", "Started", form, errors, focus=focus) }}
+  <div class="ended">
+    {{ time_field("ended_at", "Ended", form, errors, focus=focus) }}
+  </div>
+
+  <fieldset class="sets">
+    <legend>Sets</legend>
+    <p class="hint">To move a set, change its number. Empty rows are ignored.</p>
+    <div class="set-row columns" aria-hidden="true">
+      <span class="number">Set</span>
+      <span class="name">Exercise</span>
+      <span class="load">Weight × reps</span>
+    </div>
+    <div class="set-rows">
+      {% for row in rows + [{}] %}
+      {{ set_row(loop.index0, row, errors, focus=focus) }}
+      {% endfor %}
+    </div>
+    {# With JavaScript, page.js adds another empty row whenever the last one is used. #}
+    <noscript>
+      {% for extra in range(1, 5) %}
+      {{ set_row(rows | length + extra, {}, errors) }}
+      {% endfor %}
+    </noscript>
+  </fieldset>
+
+  <button>{{ "Save changes" if session else "Save workout" }}</button>
+</form>
+<p class="links">
+  <a href="{{ back }}">Back without saving</a>
+  {% if session %}
+  <a href="/workouts/{{ session.id }}/delete">Delete workout</a>
+  {% endif %}
+</p>
+{% endblock %}

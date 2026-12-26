@@ -37,9 +37,11 @@ HTTP/1.1 400 Bad Request
 }
 ```
 
-Nothing is saved when any field is wrong. Two names in `fields` are not fields of
-the body: `body` means the JSON could not be read, and `session_id` means the id in
-the address is not a usable number.
+Nothing is saved when any field is wrong. When you [edit a session](editing.md), a
+name such as `sets.1.weight` means the weight of the second set in the list, because
+the count starts at 0. Two names in `fields` are not fields of the body: `body` means
+the JSON could not be read, and `session_id` means the id in the address is not a
+usable number.
 
 FastAPI normally answers bad input with 422. This app uses 400 everywhere.
 
@@ -79,17 +81,19 @@ HTTP/1.1 403 Forbidden
 A session that does not exist gets the same answer. If it were a 404, anyone could
 find out which ids are in use.
 
-`POST /sessions/clear` answers 403 with "Wrong password. Nothing was deleted." when
-the password is wrong. It is not a 401, because the app does know who you are.
+Changing your account, deleting it and clearing your log take your password. If it is
+wrong, the answer is a 403 with "Wrong password. Nothing was changed." It is not a 401,
+because the app does know who you are.
 
 A 403 with "This request came from another website." is a different case, explained
 under [Signing in](auth.md).
 
 ## 409: against the rules right now
 
-There are three.
+There are four.
 
-**You already have an open session.** Only one can be open at a time.
+**You already have an open session.** Only one can be open at a time. Setting another
+one to `open` in an edit gets the same answer as starting one.
 
 ```bash
 curl -i -b cookies.txt -X POST http://localhost:8000/sessions
@@ -114,21 +118,38 @@ curl -i -b cookies.txt -X POST http://localhost:8000/sessions/1/done
 HTTP/1.1 409 Conflict
 
 {
-  "detail": "This session is already closed (done). Closed sessions cannot be changed."
+  "detail": "This session is already closed (done). Edit it if you want to change it."
 }
 ```
 
-**The email is taken.** `POST /auth/signup` answers "An account with this email
-already exists."
+**The session has changed since you got it.** This only applies to an edit that sends
+a [`version`](editing.md#the-version).
+
+```bash
+curl -i -b cookies.txt -X PUT http://localhost:8000/sessions/1 \
+  -H "Content-Type: application/json" \
+  -d '{"status": "done", "started_at": "2026-12-20T09:30:00Z", "ended_at": "2026-12-20T10:15:00Z", "sets": [], "version": "1f0c6a5b7d2e9843"}'
+```
+
+```http
+HTTP/1.1 409 Conflict
+
+{
+  "detail": "This session has changed since you opened it, so nothing was saved."
+}
+```
+
+**The email is taken.** Signing up, or changing your email, answers "An account with
+this email already exists."
 
 Sending the same request again does not help with a 409. Something else has to
-change first. [Troubleshooting](troubleshooting.md) covers the first two.
+change first. [Troubleshooting](troubleshooting.md) covers the first three.
 
 ## Which error comes first
 
 A request can be wrong in more than one way but gets one answer. The app checks in
 this order: can the JSON be read (400), are you signed in (401), are the fields valid
-(400), is the session yours (403), is it still open (409).
+(400), is the session yours (403), do the rules allow it now (409).
 
 An address that does not exist answers 404.
 

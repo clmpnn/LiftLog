@@ -28,6 +28,12 @@
 {% endmacro %}
 
 
+{# "1 set" or "3 sets". #}
+{% macro count(number, noun) -%}
+  {{ number }} {{ noun }}{{ "s" if number != 1 }}
+{%- endmacro %}
+
+
 {# A box to tick, with its error right under it. #}
 {% macro tick(name, label, form, errors, focus="") %}
 <div class="field tick{% if name in errors %} wrong{% endif %}">
@@ -60,6 +66,81 @@
   <p class="error" id="{{ name }}-error">{{ errors[name] }}</p>
   {% elif hint %}
   <p class="hint" id="{{ name }}-hint">{{ hint }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+
+{# A field for a time. page.js shows it in the reader's time zone, and then
+   removes "(UTC)". #}
+{% macro time_field(name, label, form, errors, focus="") %}
+{% set label %}{{ label }} <span class="utc">(UTC)</span>{% endset %}
+{{ field(name, label, form, errors, focus=focus, type="datetime-local", min="2000-01-01T00:00", max="2099-12-31T23:59") }}
+{% endmacro %}
+
+
+{# What it takes to delete a whole log or an account: a tick and the password. #}
+{% macro confirm_form(action, tick_label, button, email, form, errors) %}
+{% set focus = errors | first if errors else "" %}
+<form class="stack" method="post" action="{{ action }}" novalidate>
+  {# Tells password managers which account the password is for. #}
+  <input type="email" value="{{ email }}" autocomplete="username" readonly hidden>
+  {{ tick("confirm", tick_label, form, errors, focus=focus) }}
+  {{ field("password", "Your password", form, errors, focus=focus, type="password", autocomplete="current-password") }}
+  <button class="delete">{{ button }}</button>
+</form>
+{% endmacro %}
+
+
+{# One input of a set on the edit page. The columns have the visible labels. #}
+{% macro cell(index, name, label, row, errors, focus="") %}
+{% set id = "sets." ~ index ~ "." ~ name %}
+<input id="{{ id }}" name="{{ id }}" value="{{ row.get(name, '') }}" aria-label="{{ label }}"
+  {{- kwargs | xmlattr }}
+  {%- if id in errors %} class="wrong" aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}
+  {%- if id == focus %} autofocus{% endif %}>
+{% endmacro %}
+
+
+{% macro cell_error(index, name, errors) %}
+{% set id = "sets." ~ index ~ "." ~ name %}
+{% if id in errors %}
+<p class="error" id="{{ id }}-error">{{ errors[id] }}</p>
+{% endif %}
+{% endmacro %}
+
+
+{# One set on the edit page: a row of fields. An empty row is for a new set. #}
+{% macro set_row(index, row, errors, focus="") %}
+<div class="set-row" role="group" aria-label="{{ 'Set ' ~ row.was if row.was else 'New set' }}">
+  <div class="number">
+    {{ cell(index, "number", "Number", row, errors, focus, inputmode="numeric") }}
+    {% if row.was %}
+    <input type="hidden" name="sets.{{ index }}.was" value="{{ row.was }}">
+    {% endif %}
+  </div>
+  <div class="name">
+    {{ cell(index, "exercise_name", "Exercise name", row, errors, focus, placeholder="New set" if not row.was) }}
+    {{ cell_error(index, "number", errors) }}
+    {{ cell_error(index, "exercise_name", errors) }}
+  </div>
+  <div class="load">
+    {{ cell(index, "weight", "Weight", row, errors, focus, inputmode="decimal", placeholder="Weight") }}
+    <span aria-hidden="true">×</span>
+    {{ cell(index, "reps", "Reps", row, errors, focus, inputmode="numeric", placeholder="Reps") }}
+    {{ cell_error(index, "weight", errors) }}
+    {{ cell_error(index, "reps", errors) }}
+  </div>
+  <details{% if row.reference_url %} open{% endif %}>
+    <summary>Reference URL</summary>
+    {{ cell(index, "reference_url", "Reference URL", row, errors, focus, type="url") }}
+    {{ cell_error(index, "reference_url", errors) }}
+  </details>
+  {% if row.was %}
+  <label class="remove">
+    <input type="checkbox" name="sets.{{ index }}.delete" value="yes"{% if row.delete %} checked{% endif %}>
+    Delete
+  </label>
   {% endif %}
 </div>
 {% endmacro %}

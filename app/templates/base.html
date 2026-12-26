@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="{{ '#ffcd00' if open_session else '#ffffff' }}">
     <title>{% block title %}{% endblock %} | Lift Log</title>
-    <link rel="icon" href="/static/plate.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="/static/page.js" defer></script>
+    <link rel="icon" href="{{ static_url('plate.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <script src="{{ static_url('page.js') }}" defer></script>
   </head>
   <body>
     <header>
@@ -16,15 +16,18 @@
       <nav>
         <a href="/today"{% if request.url.path == "/today" %} aria-current="page"{% endif %}>Today</a>
         <a href="/history"{% if request.url.path == "/history" %} aria-current="page"{% endif %}>History</a>
+        <a href="/account"{% if request.url.path == "/account" %} aria-current="page"{% endif %}>Account</a>
       </nav>
-      <form method="post" action="/logout">
-        <button class="plain">Sign out</button>
-      </form>
       {% endblock %}
     </header>
     <main>
       <div class="lead">{% block lead %}{% endblock %}</div>
-      <div class="work">{% block work %}{% endblock %}</div>
+      <div class="work">
+        {% if notice %}
+        <p class="notice" role="alert">{{ notice }}</p>
+        {% endif %}
+        {% block work %}{% endblock %}
+      </div>
     </main>
   </body>
 </html>

@@ -9,7 +9,7 @@ For a new report, copy this file and replace the text under each heading.
 | | |
 | --- | --- |
 | **Reported** | December 26, 2026 |
-| **Severity** | High. The extra set is permanent, because a single set cannot be deleted. |
+| **Severity** | High. The extra set is permanent, because this version has no way to delete a single set. |
 | **How often** | Every time on a slow connection, never on a fast one |
 | **Where** | Add a set, in the browser |
 | **Environment** | Chromium 159, phone size (390 × 844), 800 ms network delay |

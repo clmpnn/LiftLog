@@ -10,13 +10,19 @@ title: Endpoints
 | --- | --- | --- | --- | --- |
 | [`POST /auth/signup`](#post-authsignup) | Create an account and sign in | No | 201 | 400, 409 |
 | [`POST /auth/login`](#post-authlogin) | Sign in | No | 200 | 400, 401 |
-| [`POST /sessions`](#post-sessions) | Start a session | Yes | 201 | 401, 409 |
+| [`POST /sessions`](#post-sessions) | Start a session, or add one from the past | Yes | 201 | 400, 401, 409 |
 | [`GET /sessions/open`](#get-sessionsopen) | Get the open session | Yes | 200 | 401 |
 | [`POST /sessions/{id}/sets`](#post-sessionsidsets) | Add a set | Yes | 201 | 400, 401, 403, 409 |
 | [`POST /sessions/{id}/done`](#post-sessionsiddone) | Finish the session | Yes | 200 | 400, 401, 403, 409 |
 | [`POST /sessions/{id}/skip`](#post-sessionsidskip) | Skip the session | Yes | 200 | 400, 401, 403, 409 |
 | [`GET /sessions`](#get-sessions) | Get your history | Yes | 200 | 401 |
+| [`GET /sessions/{id}`](#get-sessionsid) | Get one session | Yes | 200 | 400, 401, 403 |
+| [`PUT /sessions/{id}`](#put-sessionsid) | Change anything in a session | Yes | 200 | 400, 401, 403, 409 |
+| [`DELETE /sessions/{id}`](#delete-sessionsid) | Delete a session | Yes | 204 | 400, 401, 403 |
 | [`POST /sessions/clear`](#post-sessionsclear) | Delete your whole log | Yes | 200 | 400, 401, 403 |
+| [`GET /auth/account`](#get-authaccount) | Get your account | Yes | 200 | 401 |
+| [`PATCH /auth/account`](#patch-authaccount) | Change your email or password | Yes | 200 | 400, 401, 403, 409 |
+| [`POST /auth/account/delete`](#post-authaccountdelete) | Delete your account | Yes | 204 | 400, 401, 403 |
 | [`POST /auth/logout`](#post-authlogout) | Sign out | Yes | 204 | 401 |
 
 Any route also answers 403 to a request that comes from [another
@@ -27,7 +33,8 @@ website](auth.md).
 is indented. Most headers and the end of the login cookie are left out.
 
 **Times** are in UTC. **Ids** only go up, but they can skip numbers, because a refused
-start uses one up.
+start uses one up. A session's `version` is different whenever anything in it is, and
+[Editing](editing.md#the-version) says what it is for.
 
 While the app is running, FastAPI's interactive version of this page is at
 <http://localhost:8000/docs>.
@@ -76,7 +83,7 @@ set-cookie: liftlog_login=eyJ1c2VyX2lk...; path=/; Max-Age=1209600; httponly; sa
 
 ## POST /sessions
 
-Starts a session. There is nothing to send.
+Starts a session now. There is nothing to send.
 
 ```bash
 curl -i -b cookies.txt -X POST http://localhost:8000/sessions
@@ -88,14 +95,46 @@ HTTP/1.1 201 Created
 {
   "id": 1,
   "status": "open",
-  "started_at": "2026-12-26T05:11:31.385501Z",
+  "started_at": "2026-12-26T08:03:57.121215Z",
   "ended_at": null,
-  "sets": []
+  "sets": [],
+  "version": "0dd869dd3726db40"
 }
 ```
 
 Answers 409 if you already have an open session.
 [Troubleshooting](troubleshooting.md) shows how to find and close it.
+
+To add a session from the past, send all of it. The fields are those of
+[`PUT /sessions/{id}`](#put-sessionsid), without the `version`.
+
+```bash
+curl -i -b cookies.txt -X POST http://localhost:8000/sessions \
+  -H "Content-Type: application/json" \
+  -d '{"status": "done", "started_at": "2026-12-20T10:30:00+01:00", "ended_at": "2026-12-20T11:15:00+01:00", "sets": [{"exercise_name": "Squat", "weight": 100, "reps": 5}]}'
+```
+
+```http
+HTTP/1.1 201 Created
+
+{
+  "id": 3,
+  "status": "done",
+  "started_at": "2026-12-20T09:30:00Z",
+  "ended_at": "2026-12-20T10:15:00Z",
+  "sets": [
+    {
+      "id": 3,
+      "set_number": 1,
+      "exercise_name": "Squat",
+      "weight": 100.0,
+      "reps": 5,
+      "reference_url": null
+    }
+  ],
+  "version": "8fb3129ec2df9d1a"
+}
+```
 
 ## GET /sessions/open
 
@@ -111,7 +150,7 @@ HTTP/1.1 200 OK
 {
   "id": 1,
   "status": "open",
-  "started_at": "2026-12-26T05:11:31.385501Z",
+  "started_at": "2026-12-26T08:03:57.121215Z",
   "ended_at": null,
   "sets": [
     {
@@ -130,7 +169,8 @@ HTTP/1.1 200 OK
       "reps": 10,
       "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
     }
-  ]
+  ],
+  "version": "0646597687e876a6"
 }
 ```
 
@@ -174,7 +214,8 @@ The bent-over row in the other examples was added the same way, with a
 
 ## POST /sessions/{id}/done
 
-Finishes the session and locks it. There is nothing to send, and no way to undo it.
+Finishes the session and locks it: from then on, adding a set answers 409. There is
+nothing to send. To correct something afterwards, [edit the session](editing.md).
 
 ```bash
 curl -i -b cookies.txt -X POST http://localhost:8000/sessions/1/done
@@ -186,8 +227,8 @@ HTTP/1.1 200 OK
 {
   "id": 1,
   "status": "done",
-  "started_at": "2026-12-26T05:11:31.385501Z",
-  "ended_at": "2026-12-26T05:12:26.984647Z",
+  "started_at": "2026-12-26T08:03:57.121215Z",
+  "ended_at": "2026-12-26T08:03:59.236636Z",
   "sets": [
     {
       "id": 1,
@@ -205,7 +246,8 @@ HTTP/1.1 200 OK
       "reps": 10,
       "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
     }
-  ]
+  ],
+  "version": "934dccd0ebdc599d"
 }
 ```
 
@@ -225,9 +267,10 @@ HTTP/1.1 200 OK
 {
   "id": 2,
   "status": "skipped",
-  "started_at": "2026-12-26T05:12:27.033336Z",
-  "ended_at": "2026-12-26T05:12:47.060866Z",
-  "sets": []
+  "started_at": "2026-12-26T08:03:59.268640Z",
+  "ended_at": "2026-12-26T08:04:01.300984Z",
+  "sets": [],
+  "version": "dcdb7804753e7fde"
 }
 ```
 
@@ -247,15 +290,16 @@ HTTP/1.1 200 OK
   {
     "id": 2,
     "status": "skipped",
-    "started_at": "2026-12-26T05:12:27.033336Z",
-    "ended_at": "2026-12-26T05:12:47.060866Z",
-    "sets": []
+    "started_at": "2026-12-26T08:03:59.268640Z",
+    "ended_at": "2026-12-26T08:04:01.300984Z",
+    "sets": [],
+    "version": "dcdb7804753e7fde"
   },
   {
     "id": 1,
     "status": "done",
-    "started_at": "2026-12-26T05:11:31.385501Z",
-    "ended_at": "2026-12-26T05:12:26.984647Z",
+    "started_at": "2026-12-26T08:03:57.121215Z",
+    "ended_at": "2026-12-26T08:03:59.236636Z",
     "sets": [
       {
         "id": 1,
@@ -273,9 +317,107 @@ HTTP/1.1 200 OK
         "reps": 10,
         "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
       }
-    ]
+    ],
+    "version": "934dccd0ebdc599d"
   }
 ]
+```
+
+## GET /sessions/{id}
+
+Returns one of your sessions, open or closed.
+
+```bash
+curl -i -b cookies.txt http://localhost:8000/sessions/3
+```
+
+```http
+HTTP/1.1 200 OK
+
+{
+  "id": 3,
+  "status": "done",
+  "started_at": "2026-12-20T09:30:00Z",
+  "ended_at": "2026-12-20T10:15:00Z",
+  "sets": [
+    {
+      "id": 3,
+      "set_number": 1,
+      "exercise_name": "Squat",
+      "weight": 100.0,
+      "reps": 5,
+      "reference_url": null
+    }
+  ],
+  "version": "8fb3129ec2df9d1a"
+}
+```
+
+## PUT /sessions/{id}
+
+Changes a session, open or closed, into exactly what you send.
+[Editing](editing.md) explains how to use it.
+
+| Field | Required | Accepts |
+| --- | --- | --- |
+| `status` | Yes | `open`, `done` or `skipped` |
+| `started_at` | Yes | A time from 2000 to 2099 with its time zone |
+| `ended_at` | Yes, unless the status is `open` | The same, and not before `started_at` |
+| `sets` | Yes | A list with the [fields of a set](#post-sessionsidsets) for each one, in their order. `[]` deletes them all. |
+| `version` | No | The one you got. If the session has changed since then, the answer is 409. |
+
+This corrects the weight of the squat and adds a second set:
+
+```bash
+curl -i -b cookies.txt -X PUT http://localhost:8000/sessions/3 \
+  -H "Content-Type: application/json" \
+  -d '{"status": "done", "started_at": "2026-12-20T09:30:00Z", "ended_at": "2026-12-20T10:15:00Z", "sets": [{"exercise_name": "Squat", "weight": 102.5, "reps": 5}, {"exercise_name": "Lunge", "weight": 20, "reps": 12}], "version": "8fb3129ec2df9d1a"}'
+```
+
+```http
+HTTP/1.1 200 OK
+
+{
+  "id": 3,
+  "status": "done",
+  "started_at": "2026-12-20T09:30:00Z",
+  "ended_at": "2026-12-20T10:15:00Z",
+  "sets": [
+    {
+      "id": 4,
+      "set_number": 1,
+      "exercise_name": "Squat",
+      "weight": 102.5,
+      "reps": 5,
+      "reference_url": null
+    },
+    {
+      "id": 5,
+      "set_number": 2,
+      "exercise_name": "Lunge",
+      "weight": 20.0,
+      "reps": 12,
+      "reference_url": null
+    }
+  ],
+  "version": "0bd464c2470ccb6e"
+}
+```
+
+Setting a second session to `open` answers 409. A mistake in a set is named with its
+place in the list, counted from 0, as in `sets.1.weight`.
+
+## DELETE /sessions/{id}
+
+Deletes a session, open or closed, with its sets. There is no undo. The answer has no
+body.
+
+```bash
+curl -i -b cookies.txt -X DELETE http://localhost:8000/sessions/3
+```
+
+```http
+HTTP/1.1 204 No Content
 ```
 
 ## POST /sessions/clear
@@ -301,8 +443,74 @@ HTTP/1.1 200 OK
 }
 ```
 
-A wrong password answers 403 and deletes nothing. This is the only way to delete
-anything. There is no route for a single session or set.
+A wrong password answers 403 and deletes nothing.
+
+## GET /auth/account
+
+Returns your account.
+
+```bash
+curl -i -b cookies.txt http://localhost:8000/auth/account
+```
+
+```http
+HTTP/1.1 200 OK
+
+{
+  "id": 1,
+  "email": "lifter@example.com"
+}
+```
+
+## PATCH /auth/account
+
+Changes your email address, your password, or both.
+
+| Field | Required | Accepts |
+| --- | --- | --- |
+| `password` | Yes | Your current password |
+| `email` | No | The new email address |
+| `new_password` | No | The new password, 8 to 128 characters |
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X PATCH http://localhost:8000/auth/account \
+  -H "Content-Type: application/json" \
+  -d '{"password": "correct horse battery", "email": "new@example.com", "new_password": "battery staple horse"}'
+```
+
+```http
+HTTP/1.1 200 OK
+set-cookie: liftlog_login=eyJ1c2VyX2lk...; path=/; Max-Age=1209600; httponly; samesite=lax
+
+{
+  "id": 1,
+  "email": "new@example.com"
+}
+```
+
+A new password signs out every other browser and device. The answer has a new login
+cookie, so save it, with `-c` in curl.
+
+Answers 403 if the current password is wrong, and 409 if the new email already has an
+account. Nothing is changed then.
+
+## POST /auth/account/delete
+
+Deletes your account with everything in it, and clears the login cookie. There is no
+undo. The answer has no body.
+
+```bash
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8000/auth/account/delete \
+  -H "Content-Type: application/json" \
+  -d '{"password": "battery staple horse"}'
+```
+
+```http
+HTTP/1.1 204 No Content
+set-cookie: liftlog_login=null; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; httponly; samesite=lax
+```
+
+A wrong password answers 403 and deletes nothing.
 
 ## POST /auth/logout
 
@@ -320,7 +528,7 @@ set-cookie: liftlog_login=null; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; h
 ## The pages
 
 The website has its own addresses for its forms, such as `/login`, `/today` and
-`/history`. They return HTML and follow the same rules as the API. Use the routes
-above for scripts.
+`/workouts/3/edit`. They return HTML and follow the same rules as the API. Use the
+routes above for scripts.
 
-Next: [Signing in](auth.md)
+Next: [Editing](editing.md)

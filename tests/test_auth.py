@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import text
 
-from app import api, pages
+from app import api, editing, pages
 from app.config import EXAMPLE_SECRET_KEY, Settings
 from tests.conftest import PASSWORD
 
@@ -13,9 +13,10 @@ ACCOUNT = {"email": "lifter@example.com", "password": PASSWORD}
 OPEN_TO_EVERYONE = {"/", "/signup", "/login", "/auth/signup", "/auth/login"}
 
 
-def routes_that_need_a_login(router):
+def routes_that_need_a_login(*routers):
     return [
         (method, route.path.replace("{session_id}", "1"))
+        for router in routers
         for route in router.routes
         for method in route.methods
         if route.path not in OPEN_TO_EVERYONE
@@ -32,7 +33,9 @@ def test_the_api_answers_401_without_a_login(visitor, method, path):
     assert response.json() == {"detail": "Sign in first."}
 
 
-@pytest.mark.parametrize(("method", "path"), routes_that_need_a_login(pages.router))
+@pytest.mark.parametrize(
+    ("method", "path"), routes_that_need_a_login(pages.router, editing.router)
+)
 def test_the_pages_lead_to_sign_in_without_a_login(visitor, method, path):
     response = visitor.request(method, path)
 
@@ -133,6 +136,25 @@ def test_a_cookie_for_a_deleted_account_is_worthless(lifter, db):
 def test_another_website_cannot_act_for_a_signed_in_user(lifter, path, headers):
     assert lifter.post(path, headers=headers).status_code == 403
     assert lifter.get("/sessions/open").json() is None
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        (method, path)
+        for method, path in routes_that_need_a_login(
+            api.router, pages.router, editing.router
+        )
+        if method != "GET"
+    ],
+)
+def test_every_route_that_changes_something_refuses_other_websites(
+    lifter, method, path
+):
+    response = lifter.request(method, path, headers={"Sec-Fetch-Site": "cross-site"})
+
+    assert response.status_code == 403
+    assert "This request came from another website." in response.text
 
 
 @pytest.mark.parametrize(

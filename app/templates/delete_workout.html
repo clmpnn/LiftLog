@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import count, time %}
+{% block title %}Delete workout{% endblock %}
+
+{% block lead %}
+<h1>Delete workout</h1>
+{% endblock %}
+
+{% block work %}
+<p>
+  This deletes the workout of <strong>{{ time(session.started_at) }}</strong>
+  {%- if session.sets %} with its <strong>{{ count(session.sets | length, "set") }}</strong>{% endif %}.
+  You cannot get it back.
+</p>
+<form method="post" action="/workouts/{{ session.id }}/delete">
+  <button class="delete">Delete workout</button>
+</form>
+<p><a href="/workouts/{{ session.id }}/edit">Back without deleting</a></p>
+{% endblock %}

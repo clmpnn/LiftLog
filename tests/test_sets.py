@@ -87,6 +87,28 @@ def test_values_outside_the_limits_are_refused(lifter, field, value):
     assert lifter.get("/sessions/open").json()["sets"] == []
 
 
+@pytest.mark.parametrize(
+    ("typed", "saved"), [("82,5", 82.5), ("82,55", 82.55), (",5", 0.5), (" 7,0 ", 7)]
+)
+def test_a_decimal_comma_works_too(lifter, typed, saved):
+    session_id = start_session(lifter)
+
+    assert add_set(lifter, session_id, weight=typed)["weight"] == saved
+
+
+@pytest.mark.parametrize(
+    "typed", ["1,000", "1,234.5", "1.234,5", "82,555", ",", "8,,5"]
+)
+def test_a_comma_that_could_mean_something_else_is_refused(lifter, typed):
+    session_id = start_session(lifter)
+
+    response = lifter.post(
+        f"/sessions/{session_id}/sets", json=BENCH_PRESS | {"weight": typed}
+    )
+
+    assert response.status_code == 400
+
+
 @pytest.mark.parametrize("field", ["exercise_name", "weight", "reps"])
 def test_a_missing_field_is_refused(lifter, field):
     session_id = start_session(lifter)

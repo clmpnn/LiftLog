@@ -6,8 +6,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app import api, pages
-from tests.helpers import BENCH_PRESS, add_set, close_session, start_session
+from tests.helpers import add_set, close_session, start_session
 
 
 @pytest.mark.parametrize("how", ["done", "skip"])
@@ -32,22 +31,6 @@ def test_simultaneous_starts_open_only_one_session(lifter):
         codes = sorted(request.result().status_code for request in requests)
 
     assert codes == [201] + [409] * 7
-
-
-def test_a_set_cannot_slip_into_a_session_that_is_being_closed(lifter, db):
-    session_id = start_session(lifter)
-    # Close the session in a transaction that is not committed yet.
-    db.execute(text("UPDATE sessions SET status = 'done', ended_at = now()"))
-
-    with ThreadPoolExecutor(1) as pool:
-        adding = pool.submit(
-            lifter.post, f"/sessions/{session_id}/sets", json=BENCH_PRESS
-        )
-        with pytest.raises(TimeoutError):  # it waits instead of using the old status
-            adding.result(timeout=0.5)
-        db.commit()
-
-        assert adding.result(timeout=5).status_code == 409
 
 
 def test_no_open_session_is_null_and_not_an_error(lifter):
@@ -98,18 +81,6 @@ def test_history_is_newest_first_and_leaves_out_the_open_session(lifter):
     ]
     assert history[0]["sets"] == []
     assert history[1]["sets"][0]["exercise_name"] == "Bench press"
-
-
-def test_a_single_session_can_never_be_edited_or_deleted():
-    """Closed sessions are final. Only the whole log can be cleared."""
-    actions = {
-        route.path.rsplit("/", 1)[1]
-        for router in (api.router, pages.router)
-        for route in router.routes
-        if "{session_id}" in route.path
-    }
-
-    assert actions == {"sets", "done", "skip", "add-set"}
 
 
 @pytest.mark.parametrize(

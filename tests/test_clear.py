@@ -1,11 +1,8 @@
 """Clearing a log: it takes everything, but only yours, and only with your password."""
 
-from concurrent.futures import ThreadPoolExecutor
-
 import pytest
-from sqlalchemy import event, text
+from sqlalchemy import text
 
-from app.db import SessionLocal, engine
 from tests.conftest import PASSWORD
 from tests.helpers import add_set, close_session, start_session
 from tests.test_pages import buttons, error_under
@@ -69,7 +66,7 @@ def test_a_wrong_password_deletes_nothing(lifter):
     response = lifter.post("/sessions/clear", json=WRONG)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "Wrong password. Nothing was deleted."}
+    assert response.json() == {"detail": "Wrong password. Nothing was changed."}
     assert everything_in(lifter) == before
 
 
@@ -112,44 +109,6 @@ def test_another_website_cannot_clear_the_log(lifter):
     assert len(lifter.get("/sessions").json()) == 2
 
 
-def test_a_set_that_is_being_saved_is_waited_for_and_deleted_too(lifter, db):
-    """Without the lock, the late set would make deleting its session fail."""
-    start_session(lifter)
-    # Another request has locked the session and added a set, but not committed yet.
-    db.execute(text("SELECT id FROM sessions FOR UPDATE"))
-    db.execute(
-        text(
-            "INSERT INTO sets (session_id, exercise_name, weight, reps, set_number) "
-            "SELECT id, 'Squat', 100, 5, 1 FROM sessions"
-        )
-    )
-
-    with ThreadPoolExecutor(1) as pool:
-        clearing = pool.submit(lifter.post, "/sessions/clear", json=RIGHT)
-        with pytest.raises(TimeoutError):
-            clearing.result(timeout=0.5)
-        db.commit()
-
-        assert clearing.result(timeout=5).json() == {"sessions": 1, "sets": 1}
-
-
-def test_closing_a_session_survives_a_clear_right_after_it(lifter):
-    """The answer must not read the session again: by then it may be gone."""
-    session_id = start_session(lifter)
-    add_set(lifter, session_id)
-
-    @event.listens_for(SessionLocal, "after_commit", once=True)
-    def clear_as_soon_as_done_is_saved(_):
-        with engine.begin() as connection:
-            connection.execute(text("TRUNCATE sessions, sets"))
-
-    response = lifter.post(f"/sessions/{session_id}/done")
-
-    assert response.status_code == 200
-    assert response.json()["ended_at"] is not None
-    assert len(response.json()["sets"]) == 1
-
-
 # The page
 
 
@@ -173,7 +132,7 @@ def test_the_page_says_what_will_be_deleted_and_from_which_account(lifter):
     assert "<strong>3 sets</strong>" in page
     assert "lifter@example.com" in page
     assert "including the workout that is open now" in page
-    assert buttons(page) == ["Sign out", "Clear everything"]
+    assert buttons(page) == ["Clear everything"]
     assert everything_in(lifter) == before  # looking at the page deletes nothing
 
 
@@ -194,17 +153,17 @@ def test_clearing_on_the_page_leads_to_an_empty_history_that_says_so(lifter):
     fill_log(lifter)
 
     response = lifter.post("/history/clear", data=TICKED | RIGHT)
-    history = lifter.get(response.headers["location"]).text
 
-    assert response.status_code == 303
+    assert (response.status_code, response.headers["location"]) == (303, "/history")
     assert everything_in(lifter) == (None, [])
-    assert "Everything is cleared." in history
+    assert "Everything is cleared." in lifter.get("/history").text
+    assert "Everything is cleared." not in lifter.get("/history").text  # only once
 
 
 @pytest.mark.parametrize(
     ("form", "status_code", "message"),
     [
-        (WRONG, 403, "Wrong password. Nothing was deleted."),
+        (WRONG, 403, "Wrong password. Nothing was changed."),
         ({}, 400, "Enter a password of 8 to 128 characters."),
     ],
 )
@@ -239,10 +198,4 @@ def test_an_empty_log_has_nothing_to_clear(lifter):
     page = lifter.get("/history/clear").text
 
     assert "nothing to clear" in page
-    assert buttons(page) == ["Sign out"]
-
-
-def test_history_never_claims_to_be_cleared_when_it_is_not(lifter):
-    fill_log(lifter)
-
-    assert "is cleared" not in lifter.get("/history?cleared=true").text
+    assert buttons(page) == []

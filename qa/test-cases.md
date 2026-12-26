@@ -1,6 +1,6 @@
 # Test cases
 
-Fourteen checks to do by hand in a browser. They cover what a person sees. The
+Twenty-two checks to do by hand in a browser. They cover what a person sees. The
 rules behind them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>, and each test
@@ -22,6 +22,14 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 | [TC-12](#tc-12-close-the-same-workout-twice) | Close the same workout twice | Boundary |
 | [TC-13](#tc-13-clear-everything) | Clear everything | Happy path |
 | [TC-14](#tc-14-clear-everything-with-a-wrong-password) | Clear everything with a wrong password | Bad input |
+| [TC-15](#tc-15-change-everything-about-a-finished-workout) | Change everything about a finished workout | Happy path |
+| [TC-16](#tc-16-add-a-workout-you-forgot-to-log) | Add a workout you forgot to log | Happy path |
+| [TC-17](#tc-17-open-a-finished-workout-again) | Open a finished workout again | Happy path |
+| [TC-18](#tc-18-delete-one-workout) | Delete one workout | Happy path |
+| [TC-19](#tc-19-save-an-edit-page-with-mistakes) | Save an edit page with mistakes | Bad input |
+| [TC-20](#tc-20-save-an-edit-page-that-is-out-of-date) | Save an edit page that is out of date | Boundary |
+| [TC-21](#tc-21-change-the-email-and-the-password) | Change the email and the password | Happy path |
+| [TC-22](#tc-22-delete-the-account) | Delete the account | Happy path |
 
 ## TC-01 Log a workout and finish it
 
@@ -36,8 +44,7 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 3. Press **Done**.
    - The page is white again and says "No workout open", with **Start workout**.
 4. Open **History**.
-   - The workout is at the top, marked "Done", with its one set.
-   - Nothing in it can be edited, and it cannot be deleted on its own.
+   - The workout is at the top, marked "Done", with its one set and an **Edit** link.
 
 ## TC-02 Skip a workout
 
@@ -66,7 +73,8 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 
 **Type:** Empty
 
-1. Sign out and sign up with an email you have not used before.
+1. Open **Account** and press **Sign out**. Sign up with an email you have not used
+   before.
 2. Open **History**.
    - It says "No closed workouts yet" and explains how a workout gets there.
    - There is no empty table and no error.
@@ -207,10 +215,125 @@ in in a private window.
 3. Enter your correct password, leave the box empty and press the button.
    - The box still says "Tick this box to go ahead." The password alone is not enough.
 4. Tick the box, enter a wrong password and press the button.
-   - The password says "Wrong password. Nothing was deleted."
+   - The password says "Wrong password. Nothing was changed."
    - The box is still ticked. The password you typed is not shown or kept.
 5. Press **Back to History**.
    - The workout is still there.
+
+## TC-15 Change everything about a finished workout
+
+**Type:** Happy path
+
+1. Start a workout. Add `Squat`, `100`, `5`, then `Bench press`, `80`, `5`, then
+   `Row`, `60`, `10`. Press **Done**.
+2. Open **History** and press **Edit** next to the workout.
+   - Every value is in a field. **Started** and **Ended** show the time on your clock.
+3. Change the status to **Skipped**, the start to yesterday at 18:00 and the end to
+   yesterday at 19:00.
+4. Change the weight of the squat to `102.5`. Tick **Delete** at the bench press. Change
+   the number of the row to `1`.
+   - The set with the tick is crossed out.
+5. In the empty row, enter `Plank`, `1`, `60`.
+   - Another empty row appears under it.
+6. Press **Save changes**.
+   - History shows the workout as "Skipped", with yesterday's times.
+   - Its sets are Row 60 × 10, Squat 102.5 × 5, Plank 1 × 60, numbered 1 to 3.
+7. Press **Edit** again, change nothing, and press **Save changes**.
+   - Nothing is different.
+
+## TC-16 Add a workout you forgot to log
+
+**Type:** Happy path
+
+1. Log a workout today and press **Done**.
+2. Open **History** and press **Add a past workout**.
+   - The status is already **Done**.
+3. Enter a start and an end last week, and two sets. Press **Save workout**.
+   - History shows it below today's workout, because it is older.
+
+## TC-17 Open a finished workout again
+
+**Type:** Happy path
+
+1. Log a workout with one set and press **Done**.
+2. On History, press **Edit**, choose **Open** and save.
+   - **Ended** disappears as soon as you choose **Open**.
+   - After saving you are on Today, which is yellow and shows the workout.
+3. Press **Add a set** and add one more.
+   - It becomes set 2.
+4. Press **Done**, then **Start workout**. On History, press **Edit** next to the first
+   workout, choose **Open** and save.
+   - The status says "Another workout is open. Close that one first, or choose Done
+     here."
+   - The first workout is still marked "Done" on History.
+
+## TC-18 Delete one workout
+
+**Type:** Happy path
+
+1. Log two workouts, each with one set.
+2. On History, press **Edit** next to the newer one, then **Delete workout**.
+   - The page names the start of that workout and 1 set. Nothing is deleted yet.
+3. Press **Back without deleting**, and then go to the page again and press the red
+   **Delete workout** button.
+   - History says "The workout is deleted." and shows only the older one.
+4. Reload the page.
+   - The message is gone.
+
+## TC-19 Save an edit page with mistakes
+
+**Type:** Bad input
+
+1. Log a workout with two sets, press **Done**, and open its edit page.
+2. Enter a weight of `0` and reps of `five` in set 1, clear the exercise name of set 2,
+   and set the end to a time before the start. Press **Save changes**.
+   - Each wrong field has a red frame and a red message under it.
+   - The cursor is in the first wrong field, **Ended**.
+   - Everything still says what you typed.
+3. Press **Back without saving**.
+   - The workout is unchanged.
+
+## TC-20 Save an edit page that is out of date
+
+**Type:** Boundary. An edit must not undo a change it does not know about.
+
+1. Start a workout and press **Edit workout**. Leave this tab open.
+2. In a second tab, open Today and add a set.
+3. In the first tab, change the start by an hour and press **Save changes**.
+   - It says that the workout was changed in another tab and that nothing was saved.
+   - It now shows the set from the second tab, and the old start.
+4. Change the start again and press **Save changes**.
+   - It is saved, and the set is still there.
+
+## TC-21 Change the email and the password
+
+**Type:** Happy path
+
+**Before you start:** be signed in with the same account in a private window.
+
+1. Open **Account**. Change the email address, enter a new password, and enter a wrong
+   current password. Press **Save changes**.
+   - The current password says "Wrong password. Nothing was changed."
+   - The new email address is still in its field. Both passwords are empty.
+2. Enter the new password and the right current password. Press **Save changes**.
+   - It says "Your changes are saved." and you are still signed in.
+3. Reload the private window.
+   - It is signed out.
+4. Sign in there with the new email address and the new password.
+   - It works, and the workouts are the same.
+
+## TC-22 Delete the account
+
+**Type:** Happy path
+
+1. Log a workout. Open **Account** and press **Delete account**.
+   - The page names your email address, 1 workout and its sets.
+2. Enter your password, leave the box empty and press the red **Delete account** button.
+   - The box says "Tick this box to go ahead."
+3. Tick the box, enter your password again and press the button.
+   - The sign-in page says "Your account is deleted, with everything in it."
+4. Try to sign in with the same email and password.
+   - It says "Wrong email or password."
 
 ## Results
 
@@ -218,6 +341,7 @@ in in a private window.
 | --- | --- | --- | --- | --- |
 | Dec 26, 2026 | First version | Chromium 159, phone size | 12 | 0 |
 | Dec 26, 2026 | With Clear everything | Chromium 159, phone size | 14 | 0 |
+| Dec 26, 2026 | With editing | Chromium 159, phone size | 22 | 0 |
 
-Both runs were done with a script that followed the steps. For TC-03 it checked the
-two addresses that open, not the pages behind them.
+All three runs were done with a script that followed the steps. For TC-03 it checked
+the two addresses that open, not the pages behind them.

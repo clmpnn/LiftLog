@@ -1,5 +1,10 @@
-"""The HTML pages. They work without JavaScript and share their rules with the API."""
+"""The HTML pages. They work without JavaScript and share their rules with the API.
 
+The pages for editing a workout are in editing.py.
+"""
+
+import hashlib
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -16,10 +21,19 @@ from app.db import Db
 from app.errors import Conflict, Forbidden, NotSignedIn
 from app.links import exercise_url
 from app.models import SessionStatus, User
-from app.schemas import ClearForm, LogIn, SessionId, SetIn, SignUp, field_errors
+from app.schemas import (
+    AccountIn,
+    ConfirmForm,
+    LogIn,
+    SessionId,
+    SetIn,
+    SignUp,
+    field_errors,
+)
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+STATIC_FILES = Path(__file__).parent / "static"
 
 PAGE_HEADERS = {
     # Pressing Back after signing out, or after closing a workout, reloads the
@@ -48,15 +62,32 @@ def utc_text(value: datetime) -> str:
     return f"{value:%b} {value.day}, {value:%Y, %H:%M} UTC"
 
 
-templates.env.globals["exercise_url"] = exercise_url
+def static_url(name: str) -> str:
+    """Return the address of a static file, with a code that depends on its content.
+
+    Browsers keep these files for a while. A changed one gets a new address, so
+    nobody sees a new page with an old stylesheet.
+    """
+    content = (STATIC_FILES / name).read_bytes()
+    return f"/static/{name}?v={hashlib.sha256(content).hexdigest()[:8]}"
+
+
+templates.env.globals.update(exercise_url=exercise_url, static_url=static_url)
 templates.env.filters.update(
     plain_number=plain_number, utc_iso=utc_iso, utc_text=utc_text
 )
 
 
 def render(
-    request: Request, template: str, status_code: int = 200, **context: Any
+    request: Request,
+    template: str,
+    status_code: int = 200,
+    *,
+    notice: str = "",
+    **context: Any,
 ) -> Response:
+    """Show a page. A notice on top is given here, or was left by the step before."""
+    context["notice"] = notice or request.session.pop("notice", "")
     return templates.TemplateResponse(
         request, template, context, status_code=status_code, headers=PAGE_HEADERS
     )
@@ -64,6 +95,15 @@ def render(
 
 def redirect(path: str) -> RedirectResponse:
     return RedirectResponse(path, status_code=303)
+
+
+def leave_notice(request: Request, notice: str) -> None:
+    """Let the next page say that something worked.
+
+    The notice travels in the signed cookie and not in the address, so nobody can
+    send a link to a page that says "Your account is deleted".
+    """
+    request.session["notice"] = notice
 
 
 async def read_form(request: Request) -> dict[str, str]:
@@ -81,7 +121,7 @@ Model = TypeVar("Model", bound=BaseModel)
 
 
 def check_form(
-    model: type[Model], form: dict[str, str]
+    model: type[Model], form: Mapping[str, Any]
 ) -> tuple[Model | None, dict[str, str]]:
     """Return the validated data, or None and one message per wrong field."""
     try:
@@ -142,6 +182,53 @@ def log_in(request: Request, db: Db, form: FormFields) -> Response:
 def log_out(request: Request, user: CurrentUser) -> Response:
     auth.sign_out(request)
     return redirect("/login")
+
+
+# --- Account ---
+
+
+def show_account(
+    request: Request,
+    db: Db,
+    user: User,
+    status_code: int = 200,
+    *,
+    form: dict[str, str],
+    errors: dict[str, str],
+) -> Response:
+    return render(
+        request,
+        "account.html",
+        status_code,
+        open_session=workouts.find_open_session(db, user),
+        form=form,
+        errors=errors,
+    )
+
+
+@router.get("/account")
+def account_page(request: Request, db: Db, user: CurrentUser) -> Response:
+    return show_account(request, db, user, form={"email": user.email}, errors={})
+
+
+@router.post("/account")
+def change_account(
+    request: Request, db: Db, user: CurrentUser, form: FormFields
+) -> Response:
+    # Clearing the email field is a mistake to point out, not "leave it as it is".
+    data, errors = check_form(AccountIn, {"email": "", **form})
+    status_code = 400
+    if data:
+        try:
+            auth.change_account(db, user, data)
+            auth.sign_in(request, user)
+            leave_notice(request, "Your changes are saved.")
+            return redirect("/account")
+        except Conflict as error:
+            errors, status_code = {"email": error.detail}, error.status_code
+        except Forbidden as error:
+            errors, status_code = {"password": error.detail}, error.status_code
+    return show_account(request, db, user, status_code, form=form, errors=errors)
 
 
 # --- Today ---
@@ -210,7 +297,7 @@ def add_set_page(
     request: Request, db: Db, user: CurrentUser, session_id: SessionId
 ) -> Response:
     try:
-        session = workouts.lock_open_session(db, user, session_id)
+        session = workouts.find_session_to_log(db, user, session_id)
     except Conflict:
         notice = "That workout is closed, so no sets can be added to it."
         return show_today(request, db, user, notice, 409)
@@ -222,7 +309,7 @@ def add_set(
     request: Request, db: Db, user: CurrentUser, session_id: SessionId, form: FormFields
 ) -> Response:
     try:
-        session = workouts.lock_open_session(db, user, session_id)
+        session = workouts.find_session_to_log(db, user, session_id)
     except Conflict:
         notice = "That workout is closed, so the set was not saved."
         return show_today(request, db, user, notice, 409)
@@ -239,35 +326,33 @@ def add_set(
 
 
 @router.get("/history")
-def history(
-    request: Request, db: Db, user: CurrentUser, cleared: bool = False
-) -> Response:
-    """Show the closed sessions. Clearing the log leads here with ?cleared=true."""
+def history(request: Request, db: Db, user: CurrentUser) -> Response:
     return render(
         request,
         "history.html",
         open_session=workouts.find_open_session(db, user),
         sessions=workouts.list_closed_sessions(db, user),
-        cleared=cleared,
     )
 
 
-# --- Clear everything ---
+# --- Clear everything, delete the account ---
 
 
-def show_clear(
+def show_confirm(
     request: Request,
     db: Db,
     user: User,
+    template: str,
     status_code: int = 200,
     *,
     form: dict[str, str],
     errors: dict[str, str],
 ) -> Response:
+    """Show a page that says what will be deleted, and asks for a tick and a password."""
     session_count, set_count = workouts.count_log(db, user)
     return render(
         request,
-        "clear.html",
+        template,
         status_code,
         open_session=workouts.find_open_session(db, user),
         session_count=session_count,
@@ -280,20 +365,47 @@ def show_clear(
 
 @router.get("/history/clear")
 def clear_page(request: Request, db: Db, user: CurrentUser) -> Response:
-    return show_clear(request, db, user, form={}, errors={})
+    return show_confirm(request, db, user, "clear.html", form={}, errors={})
 
 
 @router.post("/history/clear")
 def clear(request: Request, db: Db, user: CurrentUser, form: FormFields) -> Response:
-    data, errors = check_form(ClearForm, form)
+    data, errors = check_form(ConfirmForm, form)
     status_code = 400
     if data:
         try:
             workouts.clear_log(db, user, data.password)
-            return redirect("/history?cleared=true")
+            leave_notice(request, "Everything is cleared. Your account is still here.")
+            return redirect("/history")
         except Forbidden as error:
             errors, status_code = {"password": error.detail}, error.status_code
-    return show_clear(request, db, user, status_code, form=form, errors=errors)
+    return show_confirm(
+        request, db, user, "clear.html", status_code, form=form, errors=errors
+    )
+
+
+@router.get("/account/delete")
+def delete_account_page(request: Request, db: Db, user: CurrentUser) -> Response:
+    return show_confirm(request, db, user, "delete_account.html", form={}, errors={})
+
+
+@router.post("/account/delete")
+def delete_account(
+    request: Request, db: Db, user: CurrentUser, form: FormFields
+) -> Response:
+    data, errors = check_form(ConfirmForm, form)
+    status_code = 400
+    if data:
+        try:
+            workouts.delete_account(db, user, data.password)
+            auth.sign_out(request)
+            leave_notice(request, "Your account is deleted, with everything in it.")
+            return redirect("/login")
+        except Forbidden as error:
+            errors, status_code = {"password": error.detail}, error.status_code
+    return show_confirm(
+        request, db, user, "delete_account.html", status_code, form=form, errors=errors
+    )
 
 
 # --- Errors ---

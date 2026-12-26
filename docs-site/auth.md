@@ -17,9 +17,10 @@ login needs a signed-in user.
    With curl, use `-c cookies.txt` to save it and `-b cookies.txt` to send it.
 3. Send `POST /auth/logout` to clear it.
 
-The cookie holds your user id and a signature made with the server's
-`SECRET_KEY`. Changing the cookie breaks the signature, so it cannot be edited
-into someone else's. It lasts 14 days from the moment you sign in.
+The cookie holds your user id, a code that depends on your password, and a signature
+made with the server's `SECRET_KEY`. Changing the cookie breaks the signature, so it
+cannot be edited into someone else's. It lasts 14 days from the moment you sign in, or
+until your password changes.
 
 The cookie is:
 
@@ -31,6 +32,19 @@ The cookie is:
 Passwords are stored as Argon2id hashes. Nobody can read a password back from the
 database, so there is no way to recover a forgotten one yet.
 
+## Changing your email or password
+
+Open **Account**, or use [`PATCH /auth/account`](endpoints.md#patch-authaccount). Both
+ask for your current password, so nobody can take over your account just because you
+left it open.
+
+- **A new password signs you out everywhere else.** It also makes a stolen login
+  cookie useless.
+- **A new email address is not checked.** The app sends no email, so read the address
+  again before you save it. It is the one you sign in with from then on.
+
+**Delete account**, on the same page, deletes the account and everything in it.
+
 ## What 401 means
 
 A 401 means the app does not know who you are. There are two kinds.
@@ -39,6 +53,7 @@ A 401 means the app does not know who you are. There are two kinds.
 
 - you have not signed in, or curl was run without `-b cookies.txt`
 - the 14 days are over, or you signed out
+- the password was changed in another browser
 - the server's `SECRET_KEY` was changed, which signs everyone out
 - the account is gone, for example because the database was recreated
 
@@ -57,8 +72,8 @@ sign-in form.
 ## Requests from other websites
 
 Browsers say where a request comes from, in the headers `Sec-Fetch-Site` and
-`Origin`. If a `POST` comes from another website, the answer is 403. This stops that
-site from starting or closing your sessions while you are signed in. Scripts and
-curl do not send these headers and are not affected.
+`Origin`. A request that changes something is refused with a 403 if it comes from
+another website. This stops that site from changing your log while you are signed in.
+Scripts and curl do not send these headers and are not affected.
 
 Next: [Errors](errors.md)

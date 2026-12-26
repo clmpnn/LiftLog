@@ -1,10 +1,12 @@
 """The four screens, as a browser without JavaScript gets them."""
 
 import re
+import shutil
 from html import unescape
 
 import pytest
 
+from app import pages
 from tests.conftest import PASSWORD
 from tests.helpers import add_set, close_session, start_session
 
@@ -71,7 +73,7 @@ def test_a_failed_sign_in_says_so_next_to_the_password(visitor):
 def test_today_without_an_open_session_has_one_start_button(lifter):
     page = lifter.get("/today").text
 
-    assert buttons(page) == ["Sign out", "Start workout"]
+    assert buttons(page) == ["Start workout"]
 
 
 def test_today_with_an_open_session_has_its_sets_and_only_done_and_skip(lifter):
@@ -80,7 +82,7 @@ def test_today_with_an_open_session_has_its_sets_and_only_done_and_skip(lifter):
 
     page = lifter.get("/today").text
 
-    assert buttons(page) == ["Sign out", "Done", "Skip"]
+    assert buttons(page) == ["Done", "Skip"]
     assert "Bench press" in page
     assert "100 × 5" in page
 
@@ -92,7 +94,7 @@ def test_starting_from_an_old_tab_shows_the_open_workout(lifter):
 
     assert response.status_code == 409
     assert "already open" in response.text
-    assert buttons(response.text) == ["Sign out", "Done", "Skip"]
+    assert buttons(response.text) == ["Done", "Skip"]
 
 
 @pytest.mark.parametrize("how", ["done", "skip"])
@@ -217,6 +219,19 @@ def test_html_in_an_exercise_name_is_shown_and_never_run(lifter, path):
 
     assert "<script>alert(1)" not in page
     assert "&lt;script&gt;alert(1)" in page
+
+
+def test_a_changed_stylesheet_gets_a_new_address(visitor, tmp_path, monkeypatch):
+    """Browsers keep the old one, and it would not fit a new page."""
+    stylesheet = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
+    before = stylesheet.search(visitor.get("/login").text)[1]
+    assert visitor.get(before).headers["content-type"].startswith("text/css")
+
+    changed = shutil.copytree(pages.STATIC_FILES, tmp_path / "static")
+    (changed / "style.css").write_text("p { color: green }")
+    monkeypatch.setattr(pages, "STATIC_FILES", changed)
+
+    assert stylesheet.search(visitor.get("/login").text)[1] != before
 
 
 @pytest.mark.parametrize("path", ["/nowhere", "/today/start", "/today/abc/add-set"])

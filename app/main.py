@@ -1,7 +1,5 @@
 """Puts the app together. Start it with: uvicorn app.main:app --reload"""
 
-from pathlib import Path
-
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -9,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import api, pages
+from app import api, editing, pages
 from app.auth import refuse_other_sites
 from app.config import settings
 from app.errors import AppError, NotSignedIn
@@ -28,7 +26,8 @@ app.add_middleware(
 )
 app.include_router(api.router)
 app.include_router(pages.router)
-app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"))
+app.include_router(editing.router)
+app.mount("/static", StaticFiles(directory=pages.STATIC_FILES))
 
 
 # Errors: JSON for the API, a page for everything else.

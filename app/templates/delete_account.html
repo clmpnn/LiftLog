@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import confirm_form, count %}
+{% block title %}Delete account{% endblock %}
+
+{% block lead %}
+<h1>Delete account</h1>
+{% endblock %}
+
+{% block work %}
+<p>
+  This deletes the account <strong class="email">{{ email }}</strong>
+  {%- if session_count %} with its <strong>{{ count(session_count, "workout") }}</strong>
+  and <strong>{{ count(set_count, "set") }}</strong>{% endif %}.
+  You cannot get anything back.
+</p>
+{{ confirm_form("/account/delete", "Yes, delete my account", "Delete account", email, form, errors) }}
+<p><a href="/account">Back to Account</a></p>
+{% endblock %}

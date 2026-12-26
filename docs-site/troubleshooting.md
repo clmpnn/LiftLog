@@ -29,8 +29,8 @@ Close it and start again:
   curl -b cookies.txt -X POST http://localhost:8000/sessions
   ```
 
-Use skip if you never trained. The session stays in your history as skipped, and
-nothing is deleted.
+Use skip if you never trained. The session stays in your history as skipped. If it
+should not be there at all, [delete it](editing.md) instead.
 
 If `GET /sessions/open` answers `null` and the start is still refused, you are
 signed in to a different account in one of the two places.
@@ -40,14 +40,28 @@ signed in to a different account in one of the two places.
 A 409 on `/sets`, `/done` or `/skip` means that session is already closed:
 
 ```json
-{"detail":"This session is already closed (done). Closed sessions cannot be changed."}
+{"detail":"This session is already closed (done). Edit it if you want to change it."}
 ```
 
-You may have closed it in another tab. Closed sessions stay as they are, so start
-a new one.
+You may have closed it in another tab. If you did that by mistake, press **Edit** next
+to it on History, choose **Open** and save. You can then go on where you were. To add a
+forgotten set, use the same page and leave the status as it is.
 
-If the answer is 403 for a session that you did have open, your log has been cleared
-since then, and the session is gone.
+If the answer is 403 for a session that you did have open, it has been deleted since
+then.
+
+## My changes were not saved
+
+The page says that the workout was changed in another tab or on another device, or the
+API answers 409:
+
+```json
+{"detail":"This session has changed since you opened it, so nothing was saved."}
+```
+
+Something in the workout is newer than the page you were on, for example a set that you
+added on your phone. Saving would have undone that. The page now shows the workout as it
+is, so make your change again there. With the API, get the session again first.
 
 ## I want to start over
 

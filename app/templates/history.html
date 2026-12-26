@@ -4,20 +4,18 @@
 
 {% block lead %}
 <h1>History</h1>
+<p><a class="add" href="/workouts/new">Add a past workout</a></p>
 {% endblock %}
 
 {% block work %}
-{% if cleared and not sessions and not open_session %}
-<p class="notice" role="status">Everything is cleared. Your account is still here.</p>
-{% endif %}
-
 {% for session in sessions %}
-<article>
-  <h2>{{ time(session.started_at) }}</h2>
+<article id="workout-{{ session.id }}">
+  <h2 id="start-{{ session.id }}">{{ time(session.started_at) }}</h2>
   <p class="status">
     <span class="plate {{ session.status }}"></span>
     <strong>{{ session.status | capitalize }}</strong>
     {{ time(session.ended_at, same_day_as=session.started_at | utc_iso) }}
+    <a href="/workouts/{{ session.id }}/edit" aria-describedby="start-{{ session.id }}">Edit</a>
   </p>
   {% if session.sets %}
   {{ set_table(session.sets) }}
