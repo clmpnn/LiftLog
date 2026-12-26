@@ -1,14 +1,9 @@
-# Publishes docs-site/ to GitHub Pages. Pages can only publish a branch from its
-# root or from /docs, so a folder with another name needs this workflow.
-#
-# Before the first run: repository Settings > Pages > Source: GitHub Actions.
-name: Publish docs
+﻿name: Deploy docs
 
 on:
   push:
     branches: [main]
-    paths: ["docs-site/**", ".github/workflows/docs.yml"]
-  workflow_dispatch: # a button on the Actions tab
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,19 +12,19 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/configure-pages@v6
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs-site
           destination: ./_site
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v3
 
   deploy:
     needs: build
@@ -39,4 +34,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
