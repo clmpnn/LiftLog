@@ -9,6 +9,8 @@ from app.auth import CurrentUser
 from app.db import Db
 from app.models import SessionStatus, User, WorkoutSession, WorkoutSet
 from app.schemas import (
+    ClearedOut,
+    ClearLog,
     ErrorOut,
     LogIn,
     SessionId,
@@ -23,8 +25,8 @@ router = APIRouter(
     responses={
         "4XX": {
             "model": ErrorOut,
-            "description": "400 bad input, 401 not signed in, 403 not yours, "
-            "409 breaks a session rule or the email is taken",
+            "description": "400 bad input, 401 not signed in, 403 not yours or "
+            "wrong password, 409 breaks a session rule or the email is taken",
         }
     }
 )
@@ -81,3 +83,10 @@ def skip_session(session_id: SessionId, user: CurrentUser, db: Db) -> WorkoutSes
 def list_history(user: CurrentUser, db: Db) -> Sequence[WorkoutSession]:
     """Closed sessions only, newest first."""
     return workouts.list_closed_sessions(db, user)
+
+
+@router.post("/sessions/clear", response_model=ClearedOut)
+def clear_log(data: ClearLog, user: CurrentUser, db: Db) -> ClearedOut:
+    """Delete all of your sessions and sets, the open session included."""
+    sessions, sets = workouts.clear_log(db, user, data.password)
+    return ClearedOut(sessions=sessions, sets=sets)

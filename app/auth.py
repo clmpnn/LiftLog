@@ -46,6 +46,14 @@ def check_login(db: Session, data: LogIn) -> User:
     return user
 
 
+def check_password(user: User, password: str) -> None:
+    """Make sure it is really this user, before something that cannot be undone."""
+    try:
+        hasher.verify(user.password_hash, password)
+    except VerifyMismatchError:
+        raise Forbidden("Wrong password. Nothing was deleted.") from None
+
+
 def sign_in(request: Request, user: User) -> None:
     """Remember the user in the signed login cookie."""
     request.session.clear()

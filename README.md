@@ -22,7 +22,10 @@ The page is yellow while a workout is open, so you cannot forget one.
 - A user has at most one open session. Starting a second one fails with 409.
 - **Done** and **Skip** close a session for good. After that, adding a set or
   closing it again fails with 409.
-- Skipped sessions stay in the history. Nothing is ever deleted.
+- Skipped sessions stay in the history. A single session or set can never be deleted.
+- **Clear everything**, on History, is the one way to delete anything. It empties your
+  whole log, including an open session, and leaves your account and everyone else's
+  log alone.
 - Nobody can read or change someone else's session. Trying fails with 403.
 
 PostgreSQL enforces the first point itself, with a partial unique index:
@@ -81,7 +84,7 @@ just past every limit, and what each page shows.
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages, both thin |
 | `migrations/` | The Alembic migration that creates the tables |
 | [`docs-site/`](docs-site/index.md) | The documentation, ready for GitHub Pages |
-| [`qa/`](qa/test-cases.md) | Twelve manual test cases and three example bug reports |
+| [`qa/`](qa/test-cases.md) | Fourteen manual test cases and three example bug reports |
 
 [Deploying](docs-site/deploy.md) has notes for a free host and for publishing the
 docs.
@@ -91,6 +94,9 @@ docs.
 - **Bad input is a 400.** FastAPI's own answer would be 422.
 - **A session that does not exist answers 403**, the same as someone else's.
   A 404 would let anyone find out which ids are in use.
+- **Clearing your log takes a tick and your password**, because it cannot be undone.
+  The password stops someone with your unlocked phone or a stolen login cookie. The
+  tick stops a password manager that fills in and sends forms by itself.
 - **Weight has no unit.** Log in kg or in lb, but stick to one.
 - **Sets are numbered within the session**, not per exercise.
 - **The pages work without JavaScript.** A small script shows times in your time

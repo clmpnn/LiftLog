@@ -13,7 +13,7 @@
   --yellow: #ffcd00; /* open */
   --green: #00843d; /* done */
   --white: #ffffff; /* skipped, and pages with nothing open */
-  --red: #c8102e; /* wrong input */
+  --red: #c8102e; /* stop: wrong input, or about to delete */
   --ink: #000000;
   --soft-ink: rgb(0 0 0 / 72%);
 
@@ -276,6 +276,10 @@ button.skip {
   color: var(--ink);
 }
 
+button.clear {
+  background: var(--red);
+}
+
 button.plain {
   min-height: 0;
   padding: 0;
@@ -344,6 +348,27 @@ input:focus-visible {
   margin: 0.5rem 0 0;
 }
 
+.tick label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  margin: 0;
+}
+
+.tick input {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.tick input:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
 .wrong input {
   border-color: var(--red);
   outline-color: var(--red);
@@ -361,7 +386,8 @@ input:focus-visible {
 
 /* History */
 
-article + article {
+article + article,
+.work > .apart {
   margin-top: 3.5rem;
 }
 
@@ -386,6 +412,12 @@ article + article {
 
 .plate.skipped {
   --plate: var(--white);
+}
+
+/* Clear everything */
+
+.email {
+  overflow-wrap: anywhere;
 }
 
 /* The narrowest phones */

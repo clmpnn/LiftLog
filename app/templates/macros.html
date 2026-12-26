@@ -28,6 +28,23 @@
 {% endmacro %}
 
 
+{# A box to tick, with its error right under it. #}
+{% macro tick(name, label, form, errors, focus="") %}
+<div class="field tick{% if name in errors %} wrong{% endif %}">
+  <label for="{{ name }}">
+    <input id="{{ name }}" name="{{ name }}" type="checkbox" value="yes"
+      {%- if form.get(name) == "yes" %} checked{% endif %}
+      {%- if name in errors %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+      {%- if name == focus %} autofocus{% endif %}>
+    {{ label }}
+  </label>
+  {% if name in errors %}
+  <p class="error" id="{{ name }}-error">{{ errors[name] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+
 {# A labelled input with its hint and its error right under it. Extra keyword
    arguments become attributes of the input. #}
 {% macro field(name, label, form, errors, hint="", focus="") %}

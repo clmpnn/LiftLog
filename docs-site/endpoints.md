@@ -16,6 +16,7 @@ title: Endpoints
 | [`POST /sessions/{id}/done`](#post-sessionsiddone) | Finish the session | Yes | 200 | 400, 401, 403, 409 |
 | [`POST /sessions/{id}/skip`](#post-sessionsidskip) | Skip the session | Yes | 200 | 400, 401, 403, 409 |
 | [`GET /sessions`](#get-sessions) | Get your history | Yes | 200 | 401 |
+| [`POST /sessions/clear`](#post-sessionsclear) | Delete your whole log | Yes | 200 | 400, 401, 403 |
 | [`POST /auth/logout`](#post-authlogout) | Sign out | Yes | 204 | 401 |
 
 Any route also answers 403 to a request that comes from [another
@@ -276,6 +277,32 @@ HTTP/1.1 200 OK
   }
 ]
 ```
+
+## POST /sessions/clear
+
+Deletes all of your sessions and sets, including the open session, and answers how
+many there were. Your account stays, and other accounts are not touched.
+
+There is no undo, so it takes your password as well as the login cookie. To keep a
+copy, save the answer of `GET /sessions` first.
+
+```bash
+curl -i -b cookies.txt -X POST http://localhost:8000/sessions/clear \
+  -H "Content-Type: application/json" \
+  -d '{"password": "correct horse battery"}'
+```
+
+```http
+HTTP/1.1 200 OK
+
+{
+  "sessions": 2,
+  "sets": 2
+}
+```
+
+A wrong password answers 403 and deletes nothing. This is the only way to delete
+anything. There is no route for a single session or set.
 
 ## POST /auth/logout
 

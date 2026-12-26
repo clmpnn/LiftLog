@@ -7,7 +7,7 @@ the same limits and show the same messages.
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Path
 from pydantic import (
@@ -32,6 +32,7 @@ FIELD_RULES = {
     "weight": "Enter 0.01 to 9999.99, with up to 2 decimals.",
     "reps": "Enter a whole number from 1 to 9999.",
     "reference_url": "Use a full https:// link, or leave it out.",
+    "confirm": "Tick this box to go ahead.",
 }
 
 
@@ -50,11 +51,12 @@ def field_errors(errors: Iterable[Mapping[str, Any]]) -> dict[str, str]:
 # --- In ---
 
 SessionId = Annotated[int, Path(ge=1, le=2_147_483_647)]  # PostgreSQL's integer range
+CurrentPassword = Annotated[str, Field(min_length=1, max_length=128)]
 
 
 class LogIn(BaseModel):
     email: Annotated[EmailStr, AfterValidator(str.lower)]
-    password: Annotated[str, Field(min_length=1, max_length=128)]
+    password: CurrentPassword
 
 
 class SignUp(LogIn):
@@ -81,6 +83,18 @@ class SetIn(BaseModel):
     weight: Annotated[Decimal, Field(gt=0, max_digits=6, decimal_places=2)]
     reps: Annotated[int, Field(gt=0, le=9999)]
     reference_url: HttpsUrl | None = None
+
+
+class ClearLog(BaseModel):
+    password: CurrentPassword
+
+
+class ClearForm(BaseModel):
+    """The page asks for a tick too. Some password managers fill in a form and send
+    it by themselves, and that must not be enough to delete a log."""
+
+    confirm: Literal["yes"]
+    password: CurrentPassword
 
 
 # --- Out ---
@@ -114,6 +128,13 @@ class SessionOut(BaseModel):
     started_at: UtcDatetime
     ended_at: UtcDatetime | None
     sets: list[SetOut]
+
+
+class ClearedOut(BaseModel):
+    """How many sessions and sets were deleted."""
+
+    sessions: int
+    sets: int
 
 
 class ErrorOut(BaseModel):

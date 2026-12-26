@@ -1,6 +1,6 @@
 # Test cases
 
-Twelve checks to do by hand in a browser. They cover what a person sees. The
+Fourteen checks to do by hand in a browser. They cover what a person sees. The
 rules behind them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>, and each test
@@ -20,6 +20,8 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 | [TC-10](#tc-10-start-a-second-workout-from-an-old-tab) | Start a second workout from an old tab | Boundary |
 | [TC-11](#tc-11-save-the-smallest-and-largest-sets) | Save the smallest and largest sets | Boundary |
 | [TC-12](#tc-12-close-the-same-workout-twice) | Close the same workout twice | Boundary |
+| [TC-13](#tc-13-clear-everything) | Clear everything | Happy path |
+| [TC-14](#tc-14-clear-everything-with-a-wrong-password) | Clear everything with a wrong password | Bad input |
 
 ## TC-01 Log a workout and finish it
 
@@ -35,7 +37,7 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
    - The page is white again and says "No workout open", with **Start workout**.
 4. Open **History**.
    - The workout is at the top, marked "Done", with its one set.
-   - Nothing in it can be edited or deleted.
+   - Nothing in it can be edited, and it cannot be deleted on its own.
 
 ## TC-02 Skip a workout
 
@@ -172,11 +174,50 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 4. Open **History**.
    - The workout is still marked "Done", with its original end time.
 
+## TC-13 Clear everything
+
+**Type:** Happy path
+
+**Before you start:** have a second account with at least one closed workout, signed
+in in a private window.
+
+1. Log a workout with one set and press **Done**. Press **Start workout** again and
+   leave that one open.
+2. Open **History** and press **Clear everything** at the bottom.
+   - The page names your email address, 2 workouts and 1 set, and says that the open
+     workout is included.
+   - Nothing is deleted yet. **Back to History** still shows the workout.
+3. Go back to that page, tick **Yes, delete all of this**, enter your password and
+   press the red **Clear everything** button.
+   - History is white and says "Everything is cleared. Your account is still here."
+   - The **Clear everything** link is gone, because there is nothing left to clear.
+4. Open **Today** and press **Start workout**.
+   - It works, and the new workout has no sets.
+5. In the private window, open **History**.
+   - The second account still has its workout.
+
+## TC-14 Clear everything with a wrong password
+
+**Type:** Bad input
+
+1. Log a workout and press **Done**. Open **History** and press **Clear everything**.
+2. Press the red **Clear everything** button without filling anything in.
+   - The box says "Tick this box to go ahead."
+   - The password says "Enter a password of 8 to 128 characters."
+3. Enter your correct password, leave the box empty and press the button.
+   - The box still says "Tick this box to go ahead." The password alone is not enough.
+4. Tick the box, enter a wrong password and press the button.
+   - The password says "Wrong password. Nothing was deleted."
+   - The box is still ticked. The password you typed is not shown or kept.
+5. Press **Back to History**.
+   - The workout is still there.
+
 ## Results
 
 | Date | Version | Browser | Passed | Failed |
 | --- | --- | --- | --- | --- |
 | Dec 26, 2026 | First version | Chromium 159, phone size | 12 | 0 |
+| Dec 26, 2026 | With Clear everything | Chromium 159, phone size | 14 | 0 |
 
-That run was done with a script that followed the steps. For TC-03 it checked the
+Both runs were done with a script that followed the steps. For TC-03 it checked the
 two addresses that open, not the pages behind them.

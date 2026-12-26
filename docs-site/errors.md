@@ -79,6 +79,9 @@ HTTP/1.1 403 Forbidden
 A session that does not exist gets the same answer. If it were a 404, anyone could
 find out which ids are in use.
 
+`POST /sessions/clear` answers 403 with "Wrong password. Nothing was deleted." when
+the password is wrong. It is not a 401, because the app does know who you are.
+
 A 403 with "This request came from another website." is a different case, explained
 under [Signing in](auth.md).
 

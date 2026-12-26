@@ -100,16 +100,16 @@ def test_history_is_newest_first_and_leaves_out_the_open_session(lifter):
     assert history[1]["sets"][0]["exercise_name"] == "Bench press"
 
 
-def test_nothing_can_be_edited_or_deleted():
-    """Closed sessions are final, so no route may offer to change or remove one."""
-    methods = {
-        method
+def test_a_single_session_can_never_be_edited_or_deleted():
+    """Closed sessions are final. Only the whole log can be cleared."""
+    actions = {
+        route.path.rsplit("/", 1)[1]
         for router in (api.router, pages.router)
         for route in router.routes
-        for method in route.methods
+        if "{session_id}" in route.path
     }
 
-    assert methods == {"GET", "POST"}
+    assert actions == {"sets", "done", "skip", "add-set"}
 
 
 @pytest.mark.parametrize(

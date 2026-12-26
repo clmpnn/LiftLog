@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, tick %}
+{% block title %}Clear everything{% endblock %}
+
+{% block lead %}
+<h1>Clear everything</h1>
+{% endblock %}
+
+{% block work %}
+{% if session_count %}
+{% set focus = errors | first if errors else "" %}
+<p>
+  This deletes <strong>{{ session_count }} workout{{ "s" if session_count != 1 }}</strong>
+  and <strong>{{ set_count }} set{{ "s" if set_count != 1 }}</strong>
+  from the account <strong class="email">{{ email }}</strong>
+  {%- if open_session %}, including the workout that is open now{% endif %}.
+  You cannot get them back.
+</p>
+<p>Your account stays, so you can start again right away.</p>
+<form class="stack" method="post" action="/history/clear" novalidate>
+  {# Tells password managers which account the password is for. #}
+  <input type="email" value="{{ email }}" autocomplete="username" readonly hidden>
+  {{ tick("confirm", "Yes, delete all of this", form, errors, focus=focus) }}
+  {{ field("password", "Your password", form, errors, focus=focus, type="password", autocomplete="current-password") }}
+  <button class="clear">Clear everything</button>
+</form>
+{% else %}
+<p>There is nothing to clear. Your log is empty.</p>
+{% endif %}
+<p><a href="/history">Back to History</a></p>
+{% endblock %}

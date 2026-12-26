@@ -7,6 +7,10 @@
 {% endblock %}
 
 {% block work %}
+{% if cleared and not sessions and not open_session %}
+<p class="notice" role="status">Everything is cleared. Your account is still here.</p>
+{% endif %}
+
 {% for session in sessions %}
 <article>
   <h2>{{ time(session.started_at) }}</h2>
@@ -24,4 +28,8 @@
 {% else %}
 <p>No closed workouts yet. A workout moves here when you press Done or Skip on <a href="/today">Today</a>.</p>
 {% endfor %}
+
+{% if sessions or open_session %}
+<p class="apart"><a href="/history/clear">Clear everything</a></p>
+{% endif %}
 {% endblock %}

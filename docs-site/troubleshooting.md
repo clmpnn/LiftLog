@@ -46,6 +46,23 @@ A 409 on `/sets`, `/done` or `/skip` means that session is already closed:
 You may have closed it in another tab. Closed sessions stay as they are, so start
 a new one.
 
+If the answer is 403 for a session that you did have open, your log has been cleared
+since then, and the session is gone.
+
+## I want to start over
+
+Open History and press **Clear everything** at the bottom. It deletes all of your
+workouts and sets, including an open workout, once you tick the box and enter your
+password. Your account stays, and other accounts are not touched.
+
+There is no undo. To keep a copy of your closed workouts, save them first:
+
+```bash
+curl -b cookies.txt http://localhost:8000/sessions > history.json
+```
+
+The API can do the same with [`POST /sessions/clear`](endpoints.md#post-sessionsclear).
+
 ## Signing in brings me back to the sign-in page
 
 The browser is refusing the login cookie. This happens when `COOKIE_SECURE` is

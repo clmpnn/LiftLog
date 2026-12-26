@@ -13,10 +13,10 @@ from pydantic import BaseModel, ValidationError
 from app import auth, workouts
 from app.auth import CurrentUser, MaybeUser
 from app.db import Db
-from app.errors import Conflict, NotSignedIn
+from app.errors import Conflict, Forbidden, NotSignedIn
 from app.links import exercise_url
 from app.models import SessionStatus, User
-from app.schemas import LogIn, SessionId, SetIn, SignUp, field_errors
+from app.schemas import ClearForm, LogIn, SessionId, SetIn, SignUp, field_errors
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -239,13 +239,61 @@ def add_set(
 
 
 @router.get("/history")
-def history(request: Request, db: Db, user: CurrentUser) -> Response:
+def history(
+    request: Request, db: Db, user: CurrentUser, cleared: bool = False
+) -> Response:
+    """Show the closed sessions. Clearing the log leads here with ?cleared=true."""
     return render(
         request,
         "history.html",
         open_session=workouts.find_open_session(db, user),
         sessions=workouts.list_closed_sessions(db, user),
+        cleared=cleared,
     )
+
+
+# --- Clear everything ---
+
+
+def show_clear(
+    request: Request,
+    db: Db,
+    user: User,
+    status_code: int = 200,
+    *,
+    form: dict[str, str],
+    errors: dict[str, str],
+) -> Response:
+    session_count, set_count = workouts.count_log(db, user)
+    return render(
+        request,
+        "clear.html",
+        status_code,
+        open_session=workouts.find_open_session(db, user),
+        session_count=session_count,
+        set_count=set_count,
+        email=user.email,
+        form=form,
+        errors=errors,
+    )
+
+
+@router.get("/history/clear")
+def clear_page(request: Request, db: Db, user: CurrentUser) -> Response:
+    return show_clear(request, db, user, form={}, errors={})
+
+
+@router.post("/history/clear")
+def clear(request: Request, db: Db, user: CurrentUser, form: FormFields) -> Response:
+    data, errors = check_form(ClearForm, form)
+    status_code = 400
+    if data:
+        try:
+            workouts.clear_log(db, user, data.password)
+            return redirect("/history?cleared=true")
+        except Forbidden as error:
+            errors, status_code = {"password": error.detail}, error.status_code
+    return show_clear(request, db, user, status_code, form=form, errors=errors)
 
 
 # --- Errors ---
