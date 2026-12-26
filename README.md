@@ -4,6 +4,8 @@ A private workout log for one person. Start a workout, add sets, then finish it 
 skip it. Every exercise name links to a Google search for how to do it, or to a
 reference you choose.
 
+**Live demo:** https://liftlog-fawn.vercel.app
+
 The product is one rule: **you can have one open workout at a time.**
 
 <!-- Screenshot placeholder. These two images use sample data. Replace the files in
