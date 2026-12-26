@@ -1,3 +1,5 @@
 title: Lift Log
 description: A private workout log that keeps one session open at a time.
 theme: jekyll-theme-primer
+url: https://clmpnn.github.io
+baseurl: /LiftLog
