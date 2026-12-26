@@ -40,7 +40,8 @@ def send(client, request):
 def next_save_paused() -> Iterator[Event]:
     """Stop the next request that saves something right before it does.
 
-    It goes on when the block ends. The event says that it has arrived there.
+    It goes on when the block ends, or after ten seconds. The event says that it has
+    arrived there.
     """
     arrived, go_on = Event(), Event()
 
@@ -95,13 +96,11 @@ def test_the_second_change_waits_and_then_sees_the_first(
 
 
 def test_people_do_not_wait_for_each_other(lifter, other_lifter):
-    with ThreadPoolExecutor(1) as pool, next_save_paused() as arrived:
-        starting = pool.submit(start_session, lifter)
+    with ThreadPoolExecutor(2) as pool, next_save_paused() as arrived:
+        pool.submit(start_session, lifter)
         assert arrived.wait(timeout=5)
 
-        start_session(other_lifter)
-
-        assert not starting.done()
+        pool.submit(start_session, other_lifter).result(timeout=5)
 
 
 @pytest.mark.parametrize(
@@ -138,12 +137,12 @@ def test_the_account_is_free_again_before_the_answer_is_sent(
 def test_reading_does_not_wait_for_a_change(lifter):
     add_set(lifter, start_session(lifter))
 
-    with ThreadPoolExecutor(1) as pool, next_save_paused() as arrived:
-        closing = pool.submit(send, lifter, DONE)
+    with ThreadPoolExecutor(2) as pool, next_save_paused() as arrived:
+        pool.submit(send, lifter, DONE)
         assert arrived.wait(timeout=5)
 
-        assert lifter.get("/sessions/open").json()["status"] == "open"
-        assert not closing.done()
+        reading = pool.submit(lifter.get, "/sessions/open").result(timeout=5)
+        assert reading.json()["status"] == "open"
 
 
 def test_a_page_is_from_one_moment_even_if_something_changes_meanwhile(

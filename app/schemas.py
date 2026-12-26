@@ -42,6 +42,7 @@ FIELD_RULES = {
     "reps": "Enter a whole number from 1 to 9999.",
     "reference_url": "Use a full https:// link, or leave it out.",
     "confirm": "Tick this box to go ahead.",
+    "token": "Send the token from the link in the email.",
 }
 
 
@@ -85,6 +86,15 @@ class AccountIn(BaseModel):
     password: CurrentPassword
     email: Email | None = None
     new_password: NewPassword | None = None
+
+
+class ForgotPassword(BaseModel):
+    email: Email
+
+
+class ResetPassword(BaseModel):
+    token: str  # from the link in the email
+    new_password: NewPassword
 
 
 ExerciseName = Annotated[
@@ -181,6 +191,10 @@ class UserOut(BaseModel):
 
     id: int
     email: str
+
+
+class MessageOut(BaseModel):
+    detail: str
 
 
 class SetOut(BaseModel):

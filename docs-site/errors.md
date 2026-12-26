@@ -12,6 +12,7 @@ title: Errors
 | [401](#401-not-signed-in) | The app does not know who you are | Sign in and send it again |
 | [403](#403-not-yours) | You are signed in, but this is not yours | Check the session id and the account |
 | [409](#409-against-the-rules-right-now) | The request is fine, but not possible right now | Look at the open session first |
+| [503](#503-no-email) | The app cannot send an email | Try again later |
 
 Every error has a `detail` that says what happened. Only a 400 also has `fields`,
 with one message for each field that needs fixing.
@@ -85,6 +86,9 @@ Changing your account, deleting it and clearing your log take your password. If 
 wrong, the answer is a 403 with "Wrong password. Nothing was changed." It is not a 401,
 because the app does know who you are.
 
+A link from a password email that is older than an hour or was already used gets a 403
+with "This link is too old or was already used. Ask for a new one."
+
 A 403 with "This request came from another website." is a different case, explained
 under [Signing in](auth.md).
 
@@ -144,6 +148,13 @@ this email already exists."
 
 Sending the same request again does not help with a 409. Something else has to
 change first. [Troubleshooting](troubleshooting.md) covers the first three.
+
+## 503: no email
+
+Only `POST /auth/forgot-password` answers 503. "This site cannot send email yet." means
+that it has no mail server, and [Deploying](deploy.md#password-emails) explains how to
+set one up. "The email could not be sent. Try again later." means that the mail server
+did not take the email. The log of the app says why.
 
 ## Which error comes first
 

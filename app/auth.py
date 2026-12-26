@@ -51,14 +51,24 @@ def check_password(user: User, password: str) -> None:
         raise Forbidden("Wrong password. Nothing was changed.") from None
 
 
+def set_password(user: User, password: str) -> None:
+    """Change the password. This ends every login, because login_key changes too."""
+    user.password_hash = hasher.hash(password)
+
+
 def change_account(db: Session, user: User, data: AccountIn) -> None:
     check_password(user, data.password)
     if data.email:
         user.email = data.email
     if data.new_password:
-        user.password_hash = hasher.hash(data.new_password)
+        set_password(user, data.new_password)
     with conflict_if_refused(db, UNIQUE_EMAIL, EMAIL_TAKEN):
         db.commit()
+
+
+def code_from(*parts: str) -> str:
+    """Return a short code that is different as soon as one of the parts is."""
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 
 def login_key(user: User) -> str:
@@ -66,7 +76,7 @@ def login_key(user: User) -> str:
 
     The login cookie holds it, so a new password ends every other login.
     """
-    return hashlib.sha256(user.password_hash.encode()).hexdigest()[:16]
+    return code_from(user.password_hash)
 
 
 def sign_in(request: Request, user: User) -> None:

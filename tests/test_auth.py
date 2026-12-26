@@ -10,7 +10,11 @@ from tests.conftest import PASSWORD
 
 ACCOUNT = {"email": "lifter@example.com", "password": PASSWORD}
 
-OPEN_TO_EVERYONE = {"/", "/signup", "/login", "/auth/signup", "/auth/login"}
+OPEN_TO_EVERYONE = {
+    "/",
+    *("/signup", "/login", "/forgot-password", "/reset-password"),
+    *("/auth/signup", "/auth/login", "/auth/forgot-password", "/auth/reset-password"),
+}
 
 
 def routes_that_need_a_login(*routers):

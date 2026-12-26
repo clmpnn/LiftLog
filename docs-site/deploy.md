@@ -59,6 +59,34 @@ login cookie is limited to https unless that setting turns it off. If
 - Anyone who finds the address can sign up. They get an empty log of their own
   and cannot see yours.
 
+## Password emails
+
+People who forget their password can get a link by email, once the app has a mail
+server. Without one it runs as usual, but the sign-in page does not offer it. Add these
+environment variables and deploy again:
+
+| Name | Value |
+| --- | --- |
+| `SMTP_HOST` | the mail server, for example `smtp.gmail.com` |
+| `SMTP_USER` | your user name there, for example your Gmail address |
+| `SMTP_PASSWORD` | your password there |
+| `SMTP_PORT` | only if it is not 465, for example `587` |
+| `MAIL_FROM` | only if the sender is not `SMTP_USER`, as in `Lift Log <log@example.com>` |
+| `APP_URL` | the address of the app, as in `https://log.example.com`. Render and Vercel set it by themselves. |
+
+**Gmail** wants an app password, not the one you sign in with:
+
+1. Turn on 2-Step Verification for your Google account.
+2. Create an app password on <https://myaccount.google.com/apppasswords>.
+3. Use it as `SMTP_PASSWORD`, without the spaces.
+
+**Render's free plan** blocks the ports 465 and 587. There you need a provider that also
+offers another port, such as Brevo with `SMTP_PORT=2525`. Vercel only blocks port 25.
+
+To try it, press **Forgot your password?** on the sign-in page and enter the address of
+your own account. If the email cannot be sent, the page says so, and the log of the app
+has the answer of the mail server.
+
 ## Publishing these docs
 
 GitHub Pages can publish a branch from its root or from a folder called `docs`,

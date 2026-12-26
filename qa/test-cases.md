@@ -1,6 +1,6 @@
 # Test cases
 
-Twenty-two checks to do by hand in a browser. They cover what a person sees. The
+Twenty-four checks to do by hand in a browser. They cover what a person sees. The
 rules behind them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>, and each test
@@ -30,6 +30,8 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 | [TC-20](#tc-20-save-an-edit-page-that-is-out-of-date) | Save an edit page that is out of date | Boundary |
 | [TC-21](#tc-21-change-the-email-and-the-password) | Change the email and the password | Happy path |
 | [TC-22](#tc-22-delete-the-account) | Delete the account | Happy path |
+| [TC-23](#tc-23-replace-a-forgotten-password) | Replace a forgotten password | Happy path |
+| [TC-24](#tc-24-use-a-password-link-twice) | Use a password link twice | Boundary |
 
 ## TC-01 Log a workout and finish it
 
@@ -335,6 +337,40 @@ in in a private window.
 4. Try to sign in with the same email and password.
    - It says "Wrong email or password."
 
+## TC-23 Replace a forgotten password
+
+**Type:** Happy path
+
+**Before you start:** have the terminal in view where the app runs. On your own machine,
+the email is printed there.
+
+1. Log a workout. Open **Account** and press **Sign out**.
+2. Press **Forgot your password?**, enter your email address and press **Send link**.
+   - It says that there is now a link in the terminal, if this address has an account.
+   - The terminal shows an email to your address.
+3. Open the link from that email.
+   - The page names your email address and asks only for a new password.
+4. Enter `short` and press **Save password**.
+   - The field says "Enter a password of 8 to 128 characters."
+5. Enter a new password and press **Save password**.
+   - The sign-in page says "Your password is changed. Sign in with the new one."
+6. Sign in with the new password.
+   - It works, and your workout is still in **History**.
+7. Sign out, and press **Forgot your password?** again. Enter an address that has no
+   account.
+   - The page says the same as in step 2, but no email appears in the terminal.
+
+## TC-24 Use a password link twice
+
+**Type:** Boundary. A link works once, for one hour.
+
+1. Get a link as in TC-23 and choose a new password with it.
+2. Open the same link again.
+   - It says "This link is too old or was already used. Ask for a new one."
+   - The form to ask for a new link is right below.
+3. Sign in with the password you chose in step 1.
+   - It still works.
+
 ## Results
 
 | Date | Version | Browser | Passed | Failed |
@@ -342,6 +378,7 @@ in in a private window.
 | Dec 26, 2026 | First version | Chromium 159, phone size | 12 | 0 |
 | Dec 26, 2026 | With Clear everything | Chromium 159, phone size | 14 | 0 |
 | Dec 26, 2026 | With editing | Chromium 159, phone size | 22 | 0 |
+| Dec 26, 2026 | With password emails | Chromium 159, phone size | 24 | 0 |
 
-All three runs were done with a script that followed the steps. For TC-03 it checked
+All four runs were done with a script that followed the steps. For TC-03 it checked
 the two addresses that open, not the pages behind them.

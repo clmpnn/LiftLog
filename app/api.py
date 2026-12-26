@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Request
 from pydantic import BeforeValidator
 
-from app import auth, workouts
+from app import auth, recovery, workouts
 from app.auth import CurrentUser
 from app.db import Db
 from app.models import SessionStatus, User, WorkoutSession, WorkoutSet
@@ -14,8 +14,11 @@ from app.schemas import (
     AccountIn,
     ClearedOut,
     ErrorOut,
+    ForgotPassword,
     LogIn,
+    MessageOut,
     PasswordOnly,
+    ResetPassword,
     SessionId,
     SessionIn,
     SessionOut,
@@ -51,6 +54,24 @@ def log_in(data: LogIn, request: Request, db: Db) -> User:
     user = auth.check_login(db, data)
     auth.sign_in(request, user)
     return user
+
+
+@router.post(
+    "/auth/forgot-password",
+    status_code=202,
+    response_model=MessageOut,
+    responses={503: {"model": ErrorOut, "description": "No email could be sent"}},
+)
+def forgot_password(data: ForgotPassword, db: Db) -> MessageOut:
+    """Email a link to choose a new password, if the address has an account."""
+    return MessageOut(detail=recovery.send_link(db, data.email))
+
+
+@router.post("/auth/reset-password", status_code=204)
+def reset_password(data: ResetPassword, request: Request, db: Db) -> None:
+    """Choose a new password with the token from the email. This ends every login."""
+    recovery.reset_password(db, data.token, data.new_password)
+    auth.sign_out(request)
 
 
 @router.post("/auth/logout", status_code=204)

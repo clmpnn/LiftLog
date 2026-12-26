@@ -36,7 +36,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app import auth  # noqa: E402
+from app import auth, recovery  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -44,6 +45,9 @@ PASSWORD = "correct horse battery"
 
 # Password hashing is slow on purpose. The tests keep the algorithm, not the cost.
 auth.hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+
+# Whatever .env says, the tests never send a real email.
+settings.smtp_host = settings.app_url = ""
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -71,6 +75,7 @@ def fresh_database() -> None:
 def empty_tables(fresh_database: None) -> None:
     with engine.begin() as connection:
         connection.execute(text("TRUNCATE users, sessions, sets RESTART IDENTITY"))
+    recovery.last_sent.clear()
 
 
 @pytest.fixture

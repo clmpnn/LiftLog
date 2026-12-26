@@ -30,7 +30,27 @@ The cookie is:
   because `http://localhost` has no https
 
 Passwords are stored as Argon2id hashes. Nobody can read a password back from the
-database, so there is no way to recover a forgotten one yet.
+database, so a forgotten one cannot be looked up. You choose a new one instead.
+
+## If you forget your password
+
+Press **Forgot your password?** on the sign-in page and enter your email address. You
+get an email with a link to choose a new one. On your own machine the app has no mail
+server, so it prints the email in the terminal instead.
+
+- **A link works once, for one hour.** It also stops working when the password or the
+  email address of the account changes in the meantime.
+- **The new password signs you out everywhere**, this browser included.
+- **An account gets one email every five minutes** at most, so nobody can flood your
+  mailbox.
+- **The link goes to the address of the account.** Nobody checked that address when you
+  signed up. If it is not yours, correct it under **Account** while you can still get in.
+
+If the sign-in page has no such link, the site cannot send email yet.
+[Deploying](deploy.md#password-emails) has the settings.
+
+With the API, use [`POST /auth/forgot-password`](endpoints.md#post-authforgot-password)
+and then [`POST /auth/reset-password`](endpoints.md#post-authreset-password).
 
 ## Changing your email or password
 
@@ -53,7 +73,7 @@ A 401 means the app does not know who you are. There are two kinds.
 
 - you have not signed in, or curl was run without `-b cookies.txt`
 - the 14 days are over, or you signed out
-- the password was changed in another browser
+- the password was changed in another browser, or with a link from an email
 - the server's `SECRET_KEY` was changed, which signs everyone out
 - the account is gone, for example because the database was recreated
 

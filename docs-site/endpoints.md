@@ -10,6 +10,8 @@ title: Endpoints
 | --- | --- | --- | --- | --- |
 | [`POST /auth/signup`](#post-authsignup) | Create an account and sign in | No | 201 | 400, 409 |
 | [`POST /auth/login`](#post-authlogin) | Sign in | No | 200 | 400, 401 |
+| [`POST /auth/forgot-password`](#post-authforgot-password) | Get a link by email to choose a new password | No | 202 | 400, 503 |
+| [`POST /auth/reset-password`](#post-authreset-password) | Choose a new password with that link | No | 204 | 400, 403 |
 | [`POST /sessions`](#post-sessions) | Start a session, or add one from the past | Yes | 201 | 400, 401, 409 |
 | [`GET /sessions/open`](#get-sessionsopen) | Get the open session | Yes | 200 | 401 |
 | [`POST /sessions/{id}/sets`](#post-sessionsidsets) | Add a set | Yes | 201 | 400, 401, 403, 409 |
@@ -30,7 +32,7 @@ website](auth.md).
 
 **About the examples.** They were recorded from one run of the app, on December 26,
 2026, and are unchanged apart from layout. The app sends JSON on one line, and here it
-is indented. Most headers and the end of the login cookie are left out.
+is indented. Most headers and the ends of the login cookie and the token are left out.
 
 **Times** are in UTC. **Ids** only go up, but they can skip numbers, because a refused
 start uses one up. A session's `version` is different whenever anything in it is, and
@@ -81,6 +83,55 @@ set-cookie: liftlog_login=eyJ1c2VyX2lk...; path=/; Max-Age=1209600; httponly; sa
 }
 ```
 
+## POST /auth/forgot-password
+
+Emails a link to choose a new password, if the address has an account. The answer is the
+same if it has none.
+
+```bash
+curl -i -X POST http://localhost:8000/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email": "lifter@example.com"}'
+```
+
+```http
+HTTP/1.1 202 Accepted
+
+{
+  "detail": "If lifter@example.com has an account, a link is now in the terminal where the app runs. It works once, for one hour."
+}
+```
+
+This is the answer on your own machine, where the email is printed in the terminal. With
+a mail server, it says that the link is on its way.
+
+An account gets one email every five minutes at most. Asking again earlier gets the same
+answer, but no email. The answer is 503 if the site has no mail server, or if the mail
+server does not take the email.
+
+## POST /auth/reset-password
+
+Changes the password without the old one. Take the `token` from the end of the link in
+the email.
+
+| Field | Required | Accepts |
+| --- | --- | --- |
+| `token` | Yes | The part of the link after `token=`. It works once, for one hour. |
+| `new_password` | Yes | 8 to 128 characters |
+
+```bash
+curl -i -X POST http://localhost:8000/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{"token": "WzEsImIyNjk5...", "new_password": "my new password"}'
+```
+
+```http
+HTTP/1.1 204 No Content
+```
+
+This signs you out everywhere, so sign in with the new password next. Answers 403 if the
+link is too old or was already used.
+
 ## POST /sessions
 
 Starts a session now. There is nothing to send.
@@ -95,10 +146,10 @@ HTTP/1.1 201 Created
 {
   "id": 1,
   "status": "open",
-  "started_at": "2026-12-26T08:03:57.121215Z",
+  "started_at": "2026-12-26T08:59:46.149513Z",
   "ended_at": null,
   "sets": [],
-  "version": "0dd869dd3726db40"
+  "version": "55ab37a6fec9d685"
 }
 ```
 
@@ -150,7 +201,7 @@ HTTP/1.1 200 OK
 {
   "id": 1,
   "status": "open",
-  "started_at": "2026-12-26T08:03:57.121215Z",
+  "started_at": "2026-12-26T08:59:46.149513Z",
   "ended_at": null,
   "sets": [
     {
@@ -170,7 +221,7 @@ HTTP/1.1 200 OK
       "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
     }
   ],
-  "version": "0646597687e876a6"
+  "version": "7c4d21b66665dad6"
 }
 ```
 
@@ -227,8 +278,8 @@ HTTP/1.1 200 OK
 {
   "id": 1,
   "status": "done",
-  "started_at": "2026-12-26T08:03:57.121215Z",
-  "ended_at": "2026-12-26T08:03:59.236636Z",
+  "started_at": "2026-12-26T08:59:46.149513Z",
+  "ended_at": "2026-12-26T08:59:48.240000Z",
   "sets": [
     {
       "id": 1,
@@ -247,7 +298,7 @@ HTTP/1.1 200 OK
       "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
     }
   ],
-  "version": "934dccd0ebdc599d"
+  "version": "02969a01c7841dd0"
 }
 ```
 
@@ -267,10 +318,10 @@ HTTP/1.1 200 OK
 {
   "id": 2,
   "status": "skipped",
-  "started_at": "2026-12-26T08:03:59.268640Z",
-  "ended_at": "2026-12-26T08:04:01.300984Z",
+  "started_at": "2026-12-26T08:59:48.261039Z",
+  "ended_at": "2026-12-26T08:59:50.285063Z",
   "sets": [],
-  "version": "dcdb7804753e7fde"
+  "version": "c8aeb92b25a06044"
 }
 ```
 
@@ -290,16 +341,16 @@ HTTP/1.1 200 OK
   {
     "id": 2,
     "status": "skipped",
-    "started_at": "2026-12-26T08:03:59.268640Z",
-    "ended_at": "2026-12-26T08:04:01.300984Z",
+    "started_at": "2026-12-26T08:59:48.261039Z",
+    "ended_at": "2026-12-26T08:59:50.285063Z",
     "sets": [],
-    "version": "dcdb7804753e7fde"
+    "version": "c8aeb92b25a06044"
   },
   {
     "id": 1,
     "status": "done",
-    "started_at": "2026-12-26T08:03:57.121215Z",
-    "ended_at": "2026-12-26T08:03:59.236636Z",
+    "started_at": "2026-12-26T08:59:46.149513Z",
+    "ended_at": "2026-12-26T08:59:48.240000Z",
     "sets": [
       {
         "id": 1,
@@ -318,7 +369,7 @@ HTTP/1.1 200 OK
         "reference_url": "https://en.wikipedia.org/wiki/Bent-over_row"
       }
     ],
-    "version": "934dccd0ebdc599d"
+    "version": "02969a01c7841dd0"
   }
 ]
 ```

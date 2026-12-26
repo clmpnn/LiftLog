@@ -19,6 +19,9 @@
   <form method="post" action="/logout">
     <button class="plain">Sign out</button>
   </form>
+  {% if can_send_mail() %}
+  <a href="/forgot-password">Forgot your password?</a>
+  {% endif %}
   <a href="/account/delete">Delete account</a>
 </div>
 {% endblock %}

@@ -21,6 +21,10 @@ class Conflict(AppError):
     status_code = 409
 
 
+class Unavailable(AppError):
+    status_code = 503
+
+
 class Outdated(AppError):
     """An edit started from a copy that has changed in the meantime."""
 

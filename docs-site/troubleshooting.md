@@ -77,6 +77,17 @@ curl -b cookies.txt http://localhost:8000/sessions > history.json
 
 The API can do the same with [`POST /sessions/clear`](endpoints.md#post-sessionsclear).
 
+## The password email does not arrive
+
+- On your own machine it is not sent at all. Look in the terminal where the app runs.
+- Look in the spam folder.
+- Check the address. The page gives the same answer for an address without an account.
+- Wait five minutes before you ask again. Until then, no second email is sent.
+
+If the sign-in page has no **Forgot your password?**, or the page says that the email
+could not be sent, the problem is in the settings of the site. See
+[Deploying](deploy.md#password-emails).
+
 ## Signing in brings me back to the sign-in page
 
 The browser is refusing the login cookie. This happens when `COOKIE_SECURE` is

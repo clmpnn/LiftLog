@@ -15,16 +15,19 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ValidationError
 
-from app import auth, workouts
+from app import auth, recovery, workouts
 from app.auth import CurrentUser, MaybeUser
+from app.config import settings
 from app.db import Db
-from app.errors import Conflict, Forbidden, NotSignedIn
+from app.errors import Conflict, Forbidden, NotSignedIn, Unavailable
 from app.links import exercise_url
 from app.models import SessionStatus, User
 from app.schemas import (
     AccountIn,
     ConfirmForm,
+    ForgotPassword,
     LogIn,
+    ResetPassword,
     SessionId,
     SetIn,
     SignUp,
@@ -72,7 +75,11 @@ def static_url(name: str) -> str:
     return f"/static/{name}?v={hashlib.sha256(content).hexdigest()[:8]}"
 
 
-templates.env.globals.update(exercise_url=exercise_url, static_url=static_url)
+templates.env.globals.update(
+    exercise_url=exercise_url,
+    static_url=static_url,
+    can_send_mail=lambda: settings.can_send_mail,
+)
 templates.env.filters.update(
     plain_number=plain_number, utc_iso=utc_iso, utc_text=utc_text
 )
@@ -181,6 +188,92 @@ def log_in(request: Request, db: Db, form: FormFields) -> Response:
 @router.post("/logout")
 def log_out(request: Request, user: CurrentUser) -> Response:
     auth.sign_out(request)
+    return redirect("/login")
+
+
+# --- Forgot password ---
+
+
+def show_forgot(
+    request: Request,
+    user: User | None,
+    status_code: int = 200,
+    *,
+    form: dict[str, str] | None = None,
+    errors: dict[str, str] | None = None,
+    notice: str = "",
+) -> Response:
+    if form is None:
+        form = {"email": user.email} if user else {}
+    return render(
+        request,
+        "forgot_password.html",
+        status_code,
+        notice=notice,
+        user=user,
+        form=form,
+        errors=errors or {},
+    )
+
+
+@router.get("/forgot-password")
+def forgot_password_page(request: Request, user: MaybeUser) -> Response:
+    return show_forgot(request, user)
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    request: Request, db: Db, user: MaybeUser, form: FormFields
+) -> Response:
+    data, errors = check_form(ForgotPassword, form)
+    status_code = 400
+    if data:
+        try:
+            leave_notice(request, recovery.send_link(db, data.email))
+            return redirect("/forgot-password")
+        except Unavailable as error:
+            errors, status_code = {"email": error.detail}, error.status_code
+    return show_forgot(request, user, status_code, form=form, errors=errors)
+
+
+def show_reset(
+    request: Request,
+    db: Db,
+    token: str,
+    status_code: int = 200,
+    errors: dict[str, str] | None = None,
+) -> Response:
+    """Show the page that a link leads to, or offer a new link if it is no good."""
+    try:
+        email = recovery.find_user(db, token).email
+    except Forbidden as error:
+        return show_forgot(request, None, error.status_code, notice=error.detail)
+    return render(
+        request,
+        "reset_password.html",
+        status_code,
+        token=token,
+        email=email,
+        errors=errors or {},
+    )
+
+
+@router.get("/reset-password")
+def reset_password_page(request: Request, db: Db, token: str = "") -> Response:
+    return show_reset(request, db, token)
+
+
+@router.post("/reset-password")
+def reset_password(request: Request, db: Db, form: FormFields) -> Response:
+    data, errors = check_form(ResetPassword, {"token": "", **form})
+    if data is None:
+        return show_reset(request, db, form.get("token", ""), 400, errors)
+    try:
+        recovery.reset_password(db, data.token, data.new_password)
+    except Forbidden as error:
+        return show_forgot(request, None, error.status_code, notice=error.detail)
+    auth.sign_out(request)
+    leave_notice(request, "Your password is changed. Sign in with the new one.")
     return redirect("/login")
 
 

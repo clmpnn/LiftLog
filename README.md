@@ -84,14 +84,15 @@ and what each page shows.
 | `app/schemas.py` | Limits and messages for every field |
 | `app/links.py` | The Google link |
 | `app/auth.py` | Accounts and the login cookie |
+| `app/recovery.py`, `app/mail.py` | The link for a forgotten password, and the email with it |
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages, both thin |
 | `app/editing.py` | The edit page, which turns a whole workout into a form and back |
 | `migrations/` | The Alembic migration that creates the tables |
 | [`docs-site/`](docs-site/index.md) | The documentation, ready for GitHub Pages |
-| [`qa/`](qa/test-cases.md) | Twenty-two manual test cases and three example bug reports |
+| [`qa/`](qa/test-cases.md) | Twenty-four manual test cases and three example bug reports |
 
-[Deploying](docs-site/deploy.md) has notes for a free host and for publishing the
-docs.
+[Deploying](docs-site/deploy.md) has notes for a free host, for sending password emails
+and for publishing the docs.
 
 ## Decisions
 
@@ -109,6 +110,9 @@ docs.
   by itself.
 - **A new password signs you out everywhere else.** The login cookie holds a code that
   depends on the password.
+- **The link for a forgotten password is not stored anywhere.** It is signed, and it
+  holds a code that depends on the password. The new password changes that code, so the
+  link works once and needs no table.
 - **Weight has no unit.** Log in kg or in lb, but stick to one. `82,5` works as well as
   `82.5`, because many phones only offer the comma.
 - **Sets are numbered within the session**, not per exercise.
@@ -126,9 +130,11 @@ each with its test.
 1. **Limit login attempts.** Nothing slows down password guessing yet.
 2. **Close sign-up after the first account.** This is a log for one person, but
    anyone who finds the address can create an account.
-3. **Rename an exercise everywhere.** A name that is wrong in fifty workouts has to be
+3. **Check the email address at sign-up.** Password emails go there, even if it has a
+   typo and belongs to someone else.
+4. **Rename an exercise everywhere.** A name that is wrong in fifty workouts has to be
    corrected fifty times.
-4. **Undo.** The app keeps no earlier versions, so a wrong edit has to be corrected by
+5. **Undo.** The app keeps no earlier versions, so a wrong edit has to be corrected by
    hand.
-5. **Load the history in pages.** It loads every closed session at once.
-6. **Run the tests on every push.**
+6. **Load the history in pages.** It loads every closed session at once.
+7. **Run the tests on every push.**
