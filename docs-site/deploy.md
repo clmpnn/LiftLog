@@ -6,8 +6,9 @@ title: Deploying
 
 [All docs](index.md)
 
-These notes use Render for the app and Neon for the database. Both have a free
-plan. The limits below were checked in December 2026.
+These notes use Neon for the database, and Vercel or Render for the app. All three
+have a free plan. The [live demo](https://liftlog-fawn.vercel.app) runs on Vercel. The
+limits below were checked in December 2026.
 
 Render also offers a free PostgreSQL, but it expires after 30 days and is deleted
 14 days later. A workout log should last longer than that. Neon's free plan has
@@ -21,7 +22,42 @@ no time limit.
 3. Copy the connection string. It starts with `postgresql://`, and its host name
    does not contain `-pooler`.
 
-## 2. Create the web service
+## 2. Make a key
+
+The key signs the login cookie. Make your own one on your own machine, and keep it:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Do not copy your local `.env` to a host. If `SECRET_KEY` is still the example value, the
+app refuses to start there. Leave `COOKIE_SECURE` out, because the login cookie is limited
+to https unless that setting turns it off.
+
+## 3a. Put the app on Vercel
+
+Vercel does not create the tables, so do that first, from the project folder on your own
+machine:
+
+```bash
+export DATABASE_URL="postgresql://..."    # the connection string from Neon
+export SECRET_KEY="..."                   # your key from step 2
+alembic upgrade head
+```
+
+In PowerShell, write `$env:DATABASE_URL = "postgresql://..."` instead of `export`, and the
+same for the key.
+
+1. Open [vercel.com/new](https://vercel.com/new) and press **Import** next to the
+   repository. Vercel sees by itself that this is a FastAPI app.
+2. Under **Environment Variables**, add `DATABASE_URL` and `SECRET_KEY` with the same two
+   values.
+3. Press **Deploy**.
+
+Every push to `main` puts the new version online. If a new version changes the tables, run
+`alembic upgrade head` as above before you push it.
+
+## 3b. Or put it on Render
 
 On [Render](https://render.com), create a **Web Service** from your GitHub
 repository with these values:
@@ -39,23 +75,18 @@ Add these environment variables:
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL` | the connection string from Neon |
-| `SECRET_KEY` | your own key, see below |
+| `SECRET_KEY` | your key from step 2 |
 | `PYTHON_VERSION` | `3.13.18`, the version the app was tested with |
 
-Make the key on your own machine:
+The start command creates the tables, and updates them after every push.
 
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
+## Know the limits
 
-Do not copy your local `.env` to the host. Leave `COOKIE_SECURE` out, because the
-login cookie is limited to https unless that setting turns it off. If
-`SECRET_KEY` is still the example value, the app refuses to start.
-
-## 3. Know the limits
-
-- After 15 minutes without a visit, Render puts a free service to sleep. The next
-  visit takes about a minute.
+- After five minutes without a visit, Neon puts a free database to sleep. The next page
+  takes a moment longer.
+- After 15 minutes without a visit, Render puts a free service to sleep as well. The next
+  visit then takes about a minute.
+- Vercel's free plan is for personal use only, not for a business.
 - Anyone who finds the address can sign up. They get an empty log of their own
   and cannot see yours.
 
@@ -95,6 +126,6 @@ and this folder is called `docs-site`. The workflow in
 
 1. In the repository, go to **Settings > Pages** and set **Source** to
    **GitHub Actions**.
-2. Push to `main`, or run **Publish docs** from the **Actions** tab.
+2. Push to `main`, or run **Deploy docs** from the **Actions** tab.
 
 On GitHub's free plan the repository has to be public.
