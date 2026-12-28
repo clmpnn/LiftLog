@@ -2,23 +2,30 @@
 
 [![Tests](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml/badge.svg)](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml)
 
-A private workout log for one person. Start a workout, add sets, then finish it or
-skip it. Anything you logged can be corrected later. Every exercise name links to a
-Google search for how to do it, or to a reference you choose.
+A workout diary with one rule: **you can have one workout open at a time.** The database
+keeps that rule itself, so not even two taps at the same moment can break it.
 
-**Live demo:** https://liftlog-fawn.vercel.app
+**Live app:** https://liftlog-fawn.vercel.app. Press **Try the demo** to look around with
+sample workouts, without signing up.
 
-The product is one rule: **you can have one open workout at a time.**
+**Documentation:** https://clmpnn.github.io/LiftLog/, with
+[troubleshooting](https://clmpnn.github.io/LiftLog/troubleshooting.html) sorted by the
+message you see on the screen.
 
-<!-- Screenshot placeholder. These images use sample data. Replace the files in
-     screenshots/ with your own. -->
 <p>
   <img src="screenshots/today-closed.png" width="270" alt="Today on a white page: No workout open, and one Start workout button">
   <img src="screenshots/today-open.png" width="270" alt="Today on a yellow page: Open since 9:00 PM, three sets, links to add a set and to edit the workout, and Done and Skip buttons">
   <img src="screenshots/edit.png" width="270" alt="Edit workout: the status, the start, the end, and every set as a row of fields">
 </p>
 
-The page is yellow while a workout is open, so you cannot forget one.
+The page is yellow while a workout is open, so you cannot forget one. You start a workout,
+add sets, then finish it or skip it. Anything you logged can be corrected later.
+
+If you have two minutes, these show the project best:
+
+- [Three bug reports](qa/bug-reports) and [26 manual test cases](qa/test-cases.md)
+- [How two requests at the same moment are tested](tests/test_turns.py)
+- [The rules for workouts](app/workouts.py), about 200 lines of Python
 
 ## The rule
 
@@ -59,7 +66,7 @@ alembic upgrade head               # create the tables
 uvicorn app.main:app --reload      # start the app
 ```
 
-Open <http://localhost:8000> and sign up.
+Open <http://localhost:8000> and sign up, or press **Try the demo**.
 
 ## Run the tests
 
@@ -87,14 +94,15 @@ and what each page shows.
 | `app/schemas.py` | Limits and messages for every field |
 | `app/links.py` | The Google link |
 | `app/auth.py` | Accounts and the login cookie |
+| `app/demo.py` | The demo with sample workouts |
 | `app/recovery.py`, `app/mail.py` | The link for a forgotten password, and the email with it |
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages, both thin |
 | `app/editing.py` | The edit page, which turns a whole workout into a form and back |
 | `migrations/` | The Alembic migration that creates the tables |
 | [`docs-site/`](docs-site/index.md) | The documentation, ready for GitHub Pages |
-| [`qa/`](qa/test-cases.md) | Twenty-four manual test cases and three example bug reports |
+| [`qa/`](qa/test-cases.md) | Twenty-six manual test cases and three example bug reports |
 
-[Deploying](docs-site/deploy.md) has notes for a free host, for sending password emails
+[Deploying](docs-site/deploy.md) has notes for two free hosts, for sending password emails
 and for publishing the docs.
 
 ## Decisions
@@ -116,17 +124,13 @@ and for publishing the docs.
 - **The link for a forgotten password is not stored anywhere.** It is signed, and it
   holds a code that depends on the password. The new password changes that code, so the
   link works once and needs no table.
+- **Every demo is a real account of its own.** It follows the same rules as any other, so
+  there is no second version of the app to keep in step. It is deleted after a day.
 - **Weight has no unit.** Log in kg or in lb, but stick to one. `82,5` works as well as
   `82.5`, because many phones only offer the comma.
 - **Sets are numbered within the session**, not per exercise.
 - **The pages work without JavaScript.** A small script shows times in your time zone,
   adds rows to the edit page, and stops a double tap from saving a set twice.
-
-## Commit history
-
-This first version was written in one pass, so it arrives in one piece. The
-expected history from here on is small commits: one rule, route or fix at a time,
-each with its test.
 
 ## What I would fix next
 
