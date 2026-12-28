@@ -1,5 +1,7 @@
 # Lift Log
 
+[![Tests](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml/badge.svg)](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml)
+
 A private workout log for one person. Start a workout, add sets, then finish it or
 skip it. Anything you logged can be corrected later. Every exercise name links to a
 Google search for how to do it, or to a reference you choose.
@@ -68,7 +70,8 @@ pytest
 ```
 
 The tests use a real PostgreSQL, because the rule lives there. They drop and
-recreate their own database, `liftlog_test`, and never touch your data.
+recreate their own database, `liftlog_test`, and never touch your data. GitHub Actions
+runs all of them on every push.
 
 [`tests/test_required.py`](tests/test_required.py) holds the ten behaviours the app
 was specified with, in order. The other files cover what could break them: two
@@ -137,4 +140,3 @@ each with its test.
 5. **Undo.** The app keeps no earlier versions, so a wrong edit has to be corrected by
    hand.
 6. **Load the history in pages.** It loads every closed session at once.
-7. **Run the tests on every push.**
