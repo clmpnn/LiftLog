@@ -88,6 +88,20 @@ If the sign-in page has no **Forgot your password?**, or the page says that the 
 could not be sent, the problem is in the settings of the site. See
 [Deploying](deploy.md#password-emails).
 
+## My demo is gone
+
+The app shows the sign-in page, although you were in the demo before. A demo is deleted
+after a day, with everything in it. Press **Try the demo** to get a new one.
+
+If you want to keep what you log, [sign up](auth.md), or take the demo over while it is still
+there: under **Account**, change the email and the password to your own.
+
+## The demo says "Too many people are trying the demo"
+
+There can be 200 demos at the same time, so that nobody can fill up the database. Each one
+ends after a day. Come back later, or sign up instead. A made-up address that ends in
+`@example.com` is fine for a look around.
+
 ## Signing in brings me back to the sign-in page
 
 The browser is refusing the login cookie. This happens when `COOKIE_SECURE` is

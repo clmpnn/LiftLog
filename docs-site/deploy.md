@@ -89,6 +89,8 @@ The start command creates the tables, and updates them after every push.
 - Vercel's free plan is for personal use only, not for a business.
 - Anyone who finds the address can sign up. They get an empty log of their own
   and cannot see yours.
+- The sign-in page offers [a demo](auth.md#the-demo). On a site that is only for you, turn
+  it off with the environment variable `DEMO` and the value `false`.
 
 ## Password emails
 

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     database_url: str
     secret_key: str = Field(min_length=32)  # signs the login cookie
     cookie_secure: bool = True  # send the login cookie over https only
+    demo: bool = True  # offer a demo with sample workouts on the sign-in page
 
     # The mail server for people who forgot their password.
     smtp_host: str = ""

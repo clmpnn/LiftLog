@@ -11,7 +11,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import mail
+from app import demo, mail
 from app.auth import code_from, set_password
 from app.config import settings
 from app.errors import Forbidden, Unavailable
@@ -53,6 +53,9 @@ def send_link(db: Session, email: str) -> str:
         raise Unavailable("This site cannot send email yet.")
     user = db.scalar(select(User).where(User.email == email))
     db.commit()  # hands back the connection before waiting for the mail server
+
+    if user and demo.is_demo(user):
+        user = None  # its address belongs to nobody, and its password is no secret
 
     now = time.time()
     if user and now - last_sent.get(user.id, 0) > PAUSE:

@@ -13,6 +13,7 @@
   and <strong>{{ count(set_count, "set") }}</strong>{% endif %}.
   You cannot get anything back.
 </p>
-{{ confirm_form("/account/delete", "Yes, delete my account", "Delete account", email, form, errors) }}
+{{ confirm_form("/account/delete", "Yes, delete my account", "Delete account", email, form, errors,
+                hint="In this demo it is " ~ demo_password ~ "." if is_demo else "") }}
 <p><a href="/account">Back to Account</a></p>
 {% endblock %}

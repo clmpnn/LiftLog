@@ -6,6 +6,12 @@
 {% block lead %}
 <h1>Sign in</h1>
 <p>Your private workout log. One workout open at a time.</p>
+{% if has_demo() %}
+<form method="post" action="/demo">
+  <button class="start">Try the demo</button>
+</form>
+<p class="hint">With sample workouts, and without signing up. You get a copy of your own.</p>
+{% endif %}
 {% endblock %}
 
 {% block work %}

@@ -16,7 +16,8 @@
   You cannot get them back.
 </p>
 <p>Your account stays, so you can start again right away.</p>
-{{ confirm_form("/history/clear", "Yes, delete all of this", "Clear everything", email, form, errors) }}
+{{ confirm_form("/history/clear", "Yes, delete all of this", "Clear everything", email, form, errors,
+                hint="In this demo it is " ~ demo_password ~ "." if is_demo else "") }}
 {% else %}
 <p>There is nothing to clear. Your log is empty.</p>
 {% endif %}

@@ -12,7 +12,7 @@ ACCOUNT = {"email": "lifter@example.com", "password": PASSWORD}
 
 OPEN_TO_EVERYONE = {
     "/",
-    *("/signup", "/login", "/forgot-password", "/reset-password"),
+    *("/signup", "/login", "/demo", "/forgot-password", "/reset-password"),
     *("/auth/signup", "/auth/login", "/auth/forgot-password", "/auth/reset-password"),
 }
 

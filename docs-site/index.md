@@ -8,6 +8,9 @@ Lift Log is a private workout log for one person. It has one rule: you can have
 at most one open session. You finish or skip it before you start another. Everything
 you log can be corrected later.
 
+To look around first, open the [live app](https://liftlog-fawn.vercel.app) and press
+**Try the demo**. It needs no sign-up.
+
 - [Quickstart](quickstart.md): run the app on your own machine
 - [Endpoints](endpoints.md): every API route, with a real request and response
 - [Editing](editing.md): how to change, add and delete anything you logged

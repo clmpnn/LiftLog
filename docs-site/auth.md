@@ -32,6 +32,20 @@ The cookie is:
 Passwords are stored as Argon2id hashes. Nobody can read a password back from the
 database, so a forgotten one cannot be looked up. You choose a new one instead.
 
+## The demo
+
+**Try the demo** on the sign-in page creates an account with sample workouts and signs you
+in to it. There is nothing to fill in.
+
+- **It is yours alone.** Every visitor gets a separate one, so nobody sees what you type.
+- **It is a normal account** and follows the same rules. The pages that ask for a password
+  tell you what it is.
+- **It is deleted after a day**, with everything in it. To keep it, change the email and the
+  password under **Account** to your own.
+
+There is no route for this in the API. A site can turn the demo off, see
+[Deploying](deploy.md#know-the-limits).
+
 ## If you forget your password
 
 Press **Forgot your password?** on the sign-in page and enter your email address. You

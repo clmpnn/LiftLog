@@ -1,6 +1,6 @@
 # Test cases
 
-Twenty-four checks to do by hand in a browser. They cover what a person sees. The
+Twenty-six checks to do by hand in a browser. They cover what a person sees. The
 rules behind them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>, and each test
@@ -32,6 +32,8 @@ case begins signed in, on Today, with no workout open, unless it says otherwise.
 | [TC-22](#tc-22-delete-the-account) | Delete the account | Happy path |
 | [TC-23](#tc-23-replace-a-forgotten-password) | Replace a forgotten password | Happy path |
 | [TC-24](#tc-24-use-a-password-link-twice) | Use a password link twice | Boundary |
+| [TC-25](#tc-25-look-around-in-the-demo) | Look around in the demo | Happy path |
+| [TC-26](#tc-26-open-two-demos-side-by-side) | Open two demos side by side | Boundary |
 
 ## TC-01 Log a workout and finish it
 
@@ -371,6 +373,32 @@ the email is printed there.
 3. Sign in with the password you chose in step 1.
    - It still works.
 
+## TC-25 Look around in the demo
+
+**Type:** Happy path. Begin signed out.
+
+1. Open the sign-in page and press **Try the demo**.
+   - The page turns yellow. It says "Open since" with a time about half an hour ago.
+   - A notice says that this demo is yours alone. Two sets of `Bench press` are listed.
+2. Press **Done**, then open **History**.
+   - The page is white. Four workouts are listed, three of them "Done" and one "Skipped".
+3. Open **Account**.
+   - It says that this is a demo account, and that its password is `demo-password`.
+4. Go back to **History** and press **Clear everything**. Tick the box, enter the password
+   from step 3 and press **Clear everything**.
+   - History says "Everything is cleared. Your account is still here."
+
+## TC-26 Open two demos side by side
+
+**Type:** Boundary. Every visitor has a demo of their own.
+
+1. Press **Try the demo** in a normal window, and again in a private window.
+   - Under **Account**, the two windows show different email addresses.
+2. In the private window, press **Skip**.
+   - It says "No workout open".
+3. Reload **Today** in the normal window.
+   - It is still yellow, with the workout open.
+
 ## Results
 
 | Date | Version | Browser | Passed | Failed |
@@ -379,6 +407,7 @@ the email is printed there.
 | Dec 26, 2026 | With Clear everything | Chromium 159, phone size | 14 | 0 |
 | Dec 26, 2026 | With editing | Chromium 159, phone size | 22 | 0 |
 | Dec 26, 2026 | With password emails | Chromium 159, phone size | 24 | 0 |
+| Dec 28, 2026 | With the demo, only TC-25 and TC-26 | Chromium 159, phone size | 2 | 0 |
 
-All four runs were done with a script that followed the steps. For TC-03 it checked
+All five runs were done with a script that followed the steps. For TC-03 it checked
 the two addresses that open, not the pages behind them.

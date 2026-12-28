@@ -15,7 +15,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ValidationError
 
-from app import auth, recovery, workouts
+from app import auth, demo, recovery, workouts
 from app.auth import CurrentUser, MaybeUser
 from app.config import settings
 from app.db import Db
@@ -79,6 +79,8 @@ templates.env.globals.update(
     exercise_url=exercise_url,
     static_url=static_url,
     can_send_mail=lambda: settings.can_send_mail,
+    has_demo=lambda: settings.demo,
+    demo_password=demo.PASSWORD,
 )
 templates.env.filters.update(
     plain_number=plain_number, utc_iso=utc_iso, utc_text=utc_text
@@ -183,6 +185,18 @@ def log_in(request: Request, db: Db, form: FormFields) -> Response:
         except NotSignedIn as error:
             errors, status_code = {"password": error.detail}, error.status_code
     return render(request, "log_in.html", status_code, form=form, errors=errors)
+
+
+@router.post("/demo")
+def try_the_demo(request: Request, db: Db) -> Response:
+    if not settings.demo:
+        raise Forbidden("This site has no demo.")
+    auth.sign_in(request, demo.start_demo(db))
+    leave_notice(
+        request,
+        "This demo is yours alone, so change anything you like. It is gone in a day.",
+    )
+    return redirect("/today")
 
 
 @router.post("/logout")
@@ -294,6 +308,7 @@ def show_account(
         "account.html",
         status_code,
         open_session=workouts.find_open_session(db, user),
+        is_demo=demo.is_demo(user),
         form=form,
         errors=errors,
     )
@@ -451,6 +466,7 @@ def show_confirm(
         session_count=session_count,
         set_count=set_count,
         email=user.email,
+        is_demo=demo.is_demo(user),
         form=form,
         errors=errors,
     )
