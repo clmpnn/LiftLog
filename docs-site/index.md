@@ -16,7 +16,7 @@ To look around first, open the [live app](https://liftlog-fawn.vercel.app) and p
 - [Editing](editing.md): how to change, add and delete anything you logged
 - [Signing in](auth.md): accounts, the login cookie, and what 401 means
 - [Errors](errors.md): what 400, 401, 403 and 409 mean and what to do
-- [Troubleshooting](troubleshooting.md): start here if you cannot start a session
+- [Troubleshooting](troubleshooting.md): what the messages on your screen mean, and what to do
 - [Deploying](deploy.md): putting the app on a free host
 
 The API says "session". The pages say "workout". They are the same thing.
