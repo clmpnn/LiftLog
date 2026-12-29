@@ -80,6 +80,7 @@ templates.env.globals.update(
     static_url=static_url,
     can_send_mail=lambda: settings.can_send_mail,
     has_demo=lambda: settings.demo,
+    site_url=lambda: settings.app_url,
     demo_password=demo.PASSWORD,
 )
 templates.env.filters.update(

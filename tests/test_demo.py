@@ -27,10 +27,17 @@ def email_of(client):
     return client.get("/auth/account").json()["email"]
 
 
-def test_the_sign_in_page_offers_the_demo(visitor):
+def test_the_sign_in_page_offers_the_demo(visitor, monkeypatch):
+    """So does the preview that LinkedIn and others make of a link to the app."""
+    monkeypatch.setattr(settings, "app_url", "https://liftlog.example")
     page = visitor.get("/login").text
+    preview = dict(re.findall(r'property="og:(\w+)" content="([^"]+)"', page))
+    site, picture = preview["image"].split("/static/")
 
     assert re.search(r'<form method="post" action="/demo">\s*<button', page)
+    assert "Try the demo" in preview["description"]
+    assert site == "https://liftlog.example"
+    assert visitor.get(f"/static/{picture}").headers["content-type"] == "image/png"
 
 
 def test_the_demo_starts_with_a_workout_open_and_some_in_the_history(guest):

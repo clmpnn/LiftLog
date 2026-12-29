@@ -29,9 +29,10 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = ""  # if it is not smtp_user
 
-    # Where the links in emails lead. It is never taken from the request, because
-    # then a visitor could make the app send out links to another website. Render
-    # and Vercel set the other two by themselves.
+    # Where the links in emails lead, and where other sites find the picture for a
+    # link to the app. It is never taken from the request, because then a visitor
+    # could make the app send out links to another website. Render and Vercel set
+    # the other two by themselves.
     app_url: str = Field(
         default="",
         validation_alias=AliasChoices(

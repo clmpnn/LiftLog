@@ -1,5 +1,18 @@
 title: Lift Log
-description: A private workout log that keeps one session open at a time.
+description: >-
+  Help for Lift Log, a private workout log that keeps one session open at a time: how to set
+  it up, every API route, what the errors mean, and what to do about them.
 theme: jekyll-theme-primer
 url: https://clmpnn.github.io
 baseurl: /LiftLog
+
+# The picture that LinkedIn, Slack and others show next to a link to these pages
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /pictures/preview.png
+        width: 1200
+        height: 630
+        alt: "What does the screen say? This workout was already open. Press Done or Skip."

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="{{ '#ffcd00' if open_session else '#ffffff' }}">
     <title>{% block title %}{% endblock %} | Lift Log</title>
+    {% block preview %}{% endblock %}
     <link rel="icon" href="{{ static_url('plate.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
     <script src="{{ static_url('page.js') }}" defer></script>
