@@ -1,4 +1,4 @@
-# Lift Log
+# LiftLog
 
 [![Tests](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml/badge.svg)](https://github.com/clmpnn/LiftLog/actions/workflows/tests.yml)
 
